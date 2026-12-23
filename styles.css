@@ -560,3 +560,222 @@ body.auth-pending main, body.auth-pending .tabs { display: none; }
 .rank-nums .u { color: var(--muted); }
 .rank-head .rank-axis { align-self: end; }
 @media (max-width: 760px) { .rank-row .rank-mid { display: none; } }
+
+/* =========================================================
+   MEJORAS VISUALES v2
+   Tarjetas compactas, conteo con barra, captura con formato,
+   celular, modo presentación y modo oscuro.
+   ========================================================= */
+:root {
+  --surface-2: #f8f9fb;   /* filas y tarjetas sobre la tarjeta blanca */
+  --track: #e8ebf0;       /* fondo de las barras */
+  --field: #ffffff;       /* casillas y botones */
+}
+
+/* ---------- Botones de la barra superior ---------- */
+.top-tools { display: flex; gap: 6px; }
+.icon-btn {
+  width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--muted); cursor: pointer;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.icon-btn:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.icon-btn svg { width: 18px; height: 18px; }
+.ico-sol { display: none; }
+[data-tema="oscuro"] .ico-sol { display: block; }
+[data-tema="oscuro"] .ico-luna { display: none; }
+
+/* ---------- Conteo: en meta / en riesgo / bajo / sin datos ---------- */
+.kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.conteo { margin-top: 16px; }
+.conteo .kpi { position: relative; padding: 12px 16px 12px 20px; overflow: hidden; }
+.conteo .kpi::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+.conteo .kpi span { font-weight: 500; }
+.conteo .kpi strong { font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.k-green::before { background: var(--green); } .k-green strong { color: var(--green-tx); }
+.k-amber::before { background: var(--amber); } .k-amber strong { color: var(--amber-tx); }
+.k-red::before   { background: var(--red); }   .k-red strong   { color: var(--red-tx); }
+.k-gray::before  { background: #b4b9c2; }      .k-gray strong  { color: var(--muted); }
+
+.dist { display: flex; gap: 3px; height: 12px; margin-top: 12px; border-radius: 6px; overflow: hidden; }
+.dist span { min-width: 6px; font-size: 0; transition: flex .4s; }
+.dist-green { background: var(--green); } .dist-amber { background: var(--amber); }
+.dist-red { background: var(--red); }     .dist-gray { background: #c9ced6; }
+
+/* ---------- Tarjeta compacta (reemplaza a los velocímetros repetidos) ---------- */
+#resGrid, #gridMes { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+#meses { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); }
+.tc {
+  display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left;
+  font: inherit; color: var(--text); background: var(--surface-2);
+  border: 1px solid transparent; border-radius: 12px; padding: 13px 15px;
+  position: relative; overflow: hidden;
+}
+.tc::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #c9ced6; }
+.tc.green::before { background: var(--green); } .tc.amber::before { background: var(--amber); } .tc.red::before { background: var(--red); }
+button.tc { cursor: pointer; transition: background .15s, box-shadow .15s, transform .15s, border-color .15s; }
+button.tc:hover { background: var(--card); border-color: var(--border); box-shadow: 0 8px 18px -10px rgba(20,30,50,.3); transform: translateY(-1px); }
+.tc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.tc-head strong { font-size: 14px; line-height: 1.3; font-weight: 600; }
+.tc-head .pill { flex: none; font-size: 11px; padding: 2px 8px; }
+.tc-val { display: flex; align-items: baseline; gap: 8px; }
+.tc-val b { font-size: 26px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tc.green .tc-val b { color: var(--green-tx); } .tc.amber .tc-val b { color: var(--amber-tx); } .tc.red .tc-val b { color: var(--red-tx); }
+.tc-val b.nd { color: #b4b9c2; }
+.tc-val small { font-size: 12px; color: var(--muted); }
+.tc-bar { position: relative; height: 8px; border-radius: 5px; background: var(--track); }
+.tc-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: #c9ced6; transform-origin: left; animation: grow-x 1.2s cubic-bezier(.22,.8,.3,1) both; }
+.tc.green .tc-fill { background: var(--green); } .tc.amber .tc-fill { background: var(--amber); } .tc.red .tc-fill { background: var(--red); }
+.tc-bar i { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--text); }
+.tc-bar em { position: absolute; right: -2px; top: -7px; font-style: normal; font-size: 11px; font-weight: 800; color: var(--green-tx); }
+.tc-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 13px; border-top: 1px solid var(--border); padding-top: 8px; }
+.tc-datos small { display: block; font-size: 11px; color: var(--muted); }
+.tc-datos b { font-weight: 600; font-variant-numeric: tabular-nums; }
+#meses .tc-val b { font-size: 22px; }
+.esperar .tc-fill { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .tc-fill { animation: none; } }
+
+/* ---------- Secciones (chips): en escritorio se acomodan en varias líneas ---------- */
+@media (min-width: 761px) {
+  .chips { flex-wrap: wrap; overflow: visible; padding-bottom: 4px; }
+}
+
+/* ---------- Ingresar datos ---------- */
+.grid-fields label:has(#nombre) { grid-column: span 2; }
+.logo-field .row { flex-wrap: nowrap; }
+#tablaMeses input { text-align: right; font-variant-numeric: tabular-nums; }
+input::placeholder, textarea::placeholder { color: #a7adb7; font-style: italic; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 760px) {
+  /* Barra superior más baja y que no se queda pegada arriba (tapaba media pantalla) */
+  .topbar { position: relative; padding: 10px 14px; gap: 8px; }
+  .brand p { display: none; }
+  .brand h1 { font-size: 17px; }
+  .top-right { width: 100%; gap: 8px; }
+  .tabs { order: 0; width: 100%; }
+  .tab { flex: 1; padding: 8px 6px; font-size: 13.5px; }
+  .nube-box { order: 1; font-size: 11px; }
+  .anio-box { order: 2; }
+  .top-tools { order: 3; margin-left: auto; }
+
+  .card { padding: 16px; border-radius: 12px; }
+  .report-title { font-size: 19px; }
+  .kpis-4, .kpis-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .conteo .kpi strong { font-size: 24px; }
+  .kpi { padding: 10px 12px; }
+  .kpi strong { font-size: 21px; }
+  .grid-fields label:has(#nombre) { grid-column: 1 / -1; }
+  .logo-field .row { flex-wrap: wrap; }
+  .pm-controles { width: 100%; }
+  .pm-controles label { flex: 1 1 100%; }
+
+  /* Tabla de captura: cada mes es una tarjeta con sus tres casillas */
+  #captura table thead { display: none; }
+  #captura table, #tablaMeses { display: block; }
+  #tablaMeses tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  #tablaMeses td { display: block; border: 0; padding: 0; width: auto; }
+  #tablaMeses td.mes, #tablaMeses td.cum-cap { grid-column: 1 / -1; }
+  #tablaMeses td.mes { font-weight: 600; }
+  #tablaMeses td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  #tablaMeses td input { max-width: none; padding: 7px 8px; }
+
+  /* Semáforo: la columna del nombre queda fija y los meses se deslizan */
+  .heat { min-width: 720px; }
+  .heat th.h-name { position: sticky; left: 0; z-index: 1; background: var(--card); min-width: 130px; max-width: 130px; white-space: normal; line-height: 1.25; }
+  .heat th.h-name button { font-size: 12px; }
+
+  /* Secciones: una fila que se desliza, con un desvanecido que indica que hay más */
+  .chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+
+  /* Por mes: las áreas sin real no muestran filas vacías */
+  #tablaMes tr.sin td.num, #tablaMes tr.sin td.trend { display: none; }
+  #tablaMes tbody tr { background: var(--surface-2); }
+
+  #resGrid, #gridMes { grid-template-columns: 1fr; }
+  #meses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .toast { left: 14px; right: 14px; bottom: 14px; }
+}
+
+/* ---------- Modo presentación ---------- */
+.bar-presentar { display: none; }
+body.presentar .topbar, body.presentar [data-excel], body.presentar #btnImprimir,
+body.presentar #btnPdfMes, body.presentar [data-goto], body.presentar #captura { display: none !important; }
+body.presentar main { max-width: 1560px; padding-top: 28px; padding-bottom: 90px; zoom: 1.12; }
+body.presentar .bar-presentar {
+  display: flex; gap: 4px; position: fixed; z-index: 30; left: 50%; bottom: 18px; transform: translateX(-50%);
+  padding: 5px; border-radius: 14px; background: rgba(29,33,41,.88); backdrop-filter: blur(6px);
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); opacity: .35; transition: opacity .2s;
+}
+body.presentar .bar-presentar:hover, body.presentar .bar-presentar:focus-within { opacity: 1; }
+.bar-presentar button { border: 0; background: transparent; color: #e6e9ee; font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 10px; cursor: pointer; }
+.bar-presentar button:hover { background: rgba(255,255,255,.12); }
+.bar-presentar button.active { background: rgba(255,255,255,.18); font-weight: 600; }
+.bar-presentar .salir { color: #ffb4b3; }
+
+/* ---------- Impresión ---------- */
+@media print {
+  .top-tools, .bar-presentar { display: none !important; }
+  .tc, .tc *, .dist, .dist *, .conteo .kpi::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tc { break-inside: avoid; border: 1px solid var(--border); }
+  .tc-fill { animation: none !important; }
+  #resGrid, #gridMes { grid-template-columns: repeat(3, 1fr); }
+  #meses { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* =========================================================
+   MODO OSCURO (solo en pantalla: al imprimir siempre sale claro)
+   ========================================================= */
+@media screen {
+  [data-tema="oscuro"] {
+    color-scheme: dark;
+    --bg: #0e1319; --card: #161c24; --text: #e6e9ee; --muted: #98a1ad; --border: #29313c;
+    --surface-2: #1c232d; --track: #2a323d; --field: #10161d;
+    --red-bg: #3b2023;   --red-tx: #f3a3a2;
+    --amber-bg: #3a2d16; --amber-tx: #f2c47a;
+    --green-bg: #213019; --green-tx: #a9d57b;
+  }
+  [data-tema="oscuro"] input, [data-tema="oscuro"] select, [data-tema="oscuro"] textarea,
+  [data-tema="oscuro"] .btn { background: var(--field); color: var(--text); border-color: var(--border); }
+  [data-tema="oscuro"] .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  [data-tema="oscuro"] .btn:hover { background: var(--surface-2); }
+  [data-tema="oscuro"] .card.highlight { background: color-mix(in srgb, var(--accent) 10%, var(--card)); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+  [data-tema="oscuro"] #ranking .rank-row, [data-tema="oscuro"] #tablaMes tbody td { background: var(--surface-2); }
+  [data-tema="oscuro"] #ranking .rank-row:hover, [data-tema="oscuro"] #tablaMes tbody tr:hover td { background: #222a35; }
+  [data-tema="oscuro"] .rank-track, [data-tema="oscuro"] .cum-track, [data-tema="oscuro"] #tablaMes .cum-track { background: var(--track); }
+  [data-tema="oscuro"] .rank-pos { background: #262e39; }
+  [data-tema="oscuro"] .h-none { background: #1a2029; color: #4a5361; }
+  [data-tema="oscuro"] .h-tot { border-left-color: var(--card); }
+  [data-tema="oscuro"] .ico.gray { background: #3a434f; box-shadow: 0 0 0 4px #262e39; }
+  [data-tema="oscuro"] .cum-tick { background: var(--text); }
+  [data-tema="oscuro"] .chip:hover { border-color: #3a434f; }
+  [data-tema="oscuro"] button.tc:hover { background: #222a35; }
+  [data-tema="oscuro"] .pill.gray { background: #262e39; }
+  [data-tema="oscuro"] .tc::before, [data-tema="oscuro"] .dist-gray, [data-tema="oscuro"] .tc-fill { background-color: #4a5361; }
+  [data-tema="oscuro"] .tc.green .tc-fill { background: var(--green); } [data-tema="oscuro"] .tc.amber .tc-fill { background: var(--amber); } [data-tema="oscuro"] .tc.red .tc-fill { background: var(--red); }
+  [data-tema="oscuro"] .tc.green::before { background: var(--green); } [data-tema="oscuro"] .tc.amber::before { background: var(--amber); } [data-tema="oscuro"] .tc.red::before { background: var(--red); }
+  [data-tema="oscuro"] .top-logo img, [data-tema="oscuro"] .rep-logo img, [data-tema="oscuro"] .logo-prev img { background: #fff; padding: 3px 6px; border-radius: 6px; }
+  [data-tema="oscuro"] .topbar { box-shadow: 0 1px 0 var(--border), 0 4px 14px rgba(0,0,0,.25); }
+
+  /* Gráficos SVG: los colores fijos se cambian por los del tema (el CSS manda sobre los atributos) */
+  [data-tema="oscuro"] svg [fill="#1d2129"] { fill: var(--text); }
+  [data-tema="oscuro"] svg [stroke="#1d2129"] { stroke: var(--text); }
+  [data-tema="oscuro"] svg [fill="#fff"] { fill: var(--card); }
+  [data-tema="oscuro"] svg [stroke="#fff"] { stroke: var(--card); }
+  [data-tema="oscuro"] svg [stroke="#eceef2"] { stroke: #29313c; }
+  [data-tema="oscuro"] svg [fill="#eceef2"] { fill: #29313c; }
+  [data-tema="oscuro"] svg [stroke="#d5d9e0"], [data-tema="oscuro"] svg [stroke="#c9ced6"] { stroke: #3a434f; }
+  [data-tema="oscuro"] svg [fill="#d5d9e0"] { fill: #3a434f; }
+  [data-tema="oscuro"] svg [fill="#c9ced6"] { fill: #4a5361; }
+  [data-tema="oscuro"] svg [fill="#f4f5f7"] { fill: #1c232d; }
+  [data-tema="oscuro"] svg [fill="#6b7280"], [data-tema="oscuro"] svg [fill="#9aa1ab"],
+  [data-tema="oscuro"] svg [fill="#8a919c"], [data-tema="oscuro"] svg [fill="#5f6670"] { fill: var(--muted); }
+  [data-tema="oscuro"] svg [stroke="#5f6670"] { stroke: #8b95a3; }
+  [data-tema="oscuro"] svg [fill="#3b6d11"] { fill: var(--green-tx); }
+  [data-tema="oscuro"] svg [fill="#854f0b"] { fill: var(--amber-tx); }
+  [data-tema="oscuro"] svg [fill="#a32d2d"] { fill: var(--red-tx); }
+  [data-tema="oscuro"] svg [fill="#7c5cc4"] { fill: #b49cf0; }
+  [data-tema="oscuro"] svg [stroke="#7c5cc4"] { stroke: #b49cf0; }
+  [data-tema="oscuro"] svg .halo { stroke: var(--card); }
+  [data-tema="oscuro"] .line.dashed { border-top-color: #8b95a3; }
+}

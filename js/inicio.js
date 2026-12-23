@@ -8,8 +8,44 @@ function mostrar(vista) {
   if (vista === 'informe') renderInforme();
   if (vista === 'porMes') renderMes();
   $('#anioBox').style.display = vista === 'captura' ? 'none' : '';
+  document.querySelectorAll('#barPresentar [data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === vista));
   window.scrollTo(0, 0);
 }
+
+/* =========================================================
+   MODO OSCURO
+   ========================================================= */
+function ponerTema(oscuro) {
+  if (oscuro) document.documentElement.dataset.tema = 'oscuro';
+  else delete document.documentElement.dataset.tema;
+  const b = $('#btnTema');
+  b.title = oscuro ? 'Modo claro' : 'Modo oscuro';
+  b.setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+  try { localStorage.setItem('tablero-tema', oscuro ? 'oscuro' : 'claro'); } catch (e) { /* sin almacenamiento */ }
+}
+$('#btnTema').addEventListener('click', () => ponerTema(document.documentElement.dataset.tema !== 'oscuro'));
+ponerTema(document.documentElement.dataset.tema === 'oscuro');
+
+/* =========================================================
+   MODO PRESENTACIÓN
+   Pantalla completa, letra más grande y sin botones de edición.
+   Se sale con el botón "Salir" o con la tecla Esc.
+   ========================================================= */
+function presentar(si) {
+  document.body.classList.toggle('presentar', si);
+  if (si) {
+    if ($('#captura').classList.contains('active')) mostrar('informe');
+    const el = document.documentElement;
+    if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => { /* el navegador no lo permite */ });
+  } else if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+  window.scrollTo(0, 0);
+}
+$('#btnPresentar').addEventListener('click', () => presentar(true));
+$('#btnSalirPresentar').addEventListener('click', () => presentar(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('presentar')) presentar(false); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('presentar')) presentar(false); });
 
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => mostrar(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => mostrar(b.dataset.goto)));

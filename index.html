@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tablero de cumplimiento</title>
   <link rel="stylesheet" href="styles.css">
+  <!-- El tema se pone antes de dibujar la página, para que no se vea un destello blanco -->
+  <script>try { if (localStorage.getItem('tablero-tema') === 'oscuro') document.documentElement.dataset.tema = 'oscuro'; } catch (e) {}</script>
 </head>
 <body>
 
@@ -26,8 +28,24 @@
       <button class="tab" data-view="informe">Ver informe</button>
       <button class="tab" data-view="porMes">Por mes</button>
     </nav>
+    <div class="top-tools">
+      <button id="btnPresentar" class="icon-btn" title="Modo presentación (pantalla completa)" aria-label="Modo presentación">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btnTema" class="icon-btn" title="Modo oscuro" aria-label="Cambiar a modo oscuro">
+        <svg class="ico-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
     </div>
   </header>
+
+  <!-- Barra flotante del modo presentación -->
+  <div id="barPresentar" class="bar-presentar" role="toolbar" aria-label="Presentación">
+    <button data-view="informe">Informe</button>
+    <button data-view="porMes">Por mes</button>
+    <button id="btnSalirPresentar" class="salir">Salir ✕</button>
+  </div>
 
   <main>
     <!-- ============ SECCIÓN 1: INGRESAR DATOS ============ -->
@@ -92,7 +110,7 @@
             <input id="anio" type="number" min="2000" max="2100">
           </label>
           <label>Unidad
-            <input id="unidad" type="text" placeholder="galones">
+            <input id="unidad" type="text" placeholder="Ej.: kg, sacos">
           </label>
           <label>Desde aquí es "En riesgo" (%)
             <input id="lo" type="number" min="1" max="99" step="1">
@@ -177,11 +195,13 @@
             </div>
             <button class="btn no-print" data-excel="anio">Exportar Excel</button>
           </div>
-          <div class="kpis kpis-3" style="margin-top:14px">
-            <div class="kpi"><span>Secciones en meta</span><strong id="rEnMeta" class="txt-green">0</strong></div>
-            <div class="kpi"><span>Secciones en riesgo</span><strong id="rRiesgo" class="txt-amber">0</strong></div>
-            <div class="kpi"><span>Secciones bajo la meta</span><strong id="rBajo" class="txt-red">0</strong></div>
+          <div class="kpis kpis-4 conteo">
+            <div class="kpi k-green"><span>En meta</span><strong id="rEnMeta">0</strong></div>
+            <div class="kpi k-amber"><span>En riesgo</span><strong id="rRiesgo">0</strong></div>
+            <div class="kpi k-red"><span>Bajo la meta</span><strong id="rBajo">0</strong></div>
+            <div class="kpi k-gray"><span>Sin datos</span><strong id="rSin">0</strong></div>
           </div>
+          <div id="rDist"></div>
         </div>
         <div class="card">
           <div class="row between">
@@ -314,11 +334,13 @@
               <button id="btnPdfMes" class="btn primary">Exportar PDF</button>
             </div>
           </div>
-          <div class="kpis kpis-3" style="margin-top:14px">
-            <div class="kpi"><span>Áreas en meta</span><strong id="mEnMeta" class="txt-green">0</strong></div>
-            <div class="kpi"><span>Áreas en riesgo</span><strong id="mRiesgo" class="txt-amber">0</strong></div>
-            <div class="kpi"><span>Áreas bajo la meta</span><strong id="mBajo" class="txt-red">0</strong></div>
+          <div class="kpis kpis-4 conteo">
+            <div class="kpi k-green"><span>En meta</span><strong id="mEnMeta">0</strong></div>
+            <div class="kpi k-amber"><span>En riesgo</span><strong id="mRiesgo">0</strong></div>
+            <div class="kpi k-red"><span>Bajo la meta</span><strong id="mBajo">0</strong></div>
+            <div class="kpi k-gray"><span>Sin real aún</span><strong id="mSin">0</strong></div>
           </div>
+          <div id="mDist"></div>
         </div>
         <div class="card">
           <h2>Cumplimiento del mes por área</h2>

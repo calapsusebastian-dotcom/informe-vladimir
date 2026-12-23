@@ -1,6 +1,9 @@
 /* =========================================================
    Gráficos SVG: velocímetro, barras, acumulado y mini-gráfica
    ========================================================= */
+/** Contorno del color del fondo alrededor de un texto, para que se lea aunque pase una línea por detrás */
+const HALO = 'paint-order="stroke" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"';
+
 /** Velocímetro: arco gris que se llena con el color del estado. v = 0.85 → 85 %, null = sin dato */
 function gauge(v, ind) {
   const cx = 100, cy = 86, R = 66;
@@ -93,24 +96,24 @@ function barras(datos, ind) {
     const x0 = pl + cw * i + cw / 2;
     if (d.m > 0) {
       s += `<rect x="${x0 - bw - 2}" y="${H - pb - h(d.m)}" width="${bw}" height="${h(d.m)}" rx="3" fill="#c9ced6" class="bar" style="animation-delay:${i * 90}ms"><title>${MESES[i]} · Meta ${fmt(d.m)}</title></rect>`;
-      if (tabla) s += `<text class="dato" x="${x0 - bw / 2 - 2}" y="${H - pb - h(d.m) - 6}" text-anchor="middle" font-size="10.5" fill="#8a919c" style="animation-delay:${i * 90 + 900}ms">${corto(d.m)}</text>`;
-      if (encima) s += `<text class="dato" x="${x0 - 2}" y="${H - pb - h(d.m) - 6}" text-anchor="end" font-size="10.5" fill="#8a919c" style="animation-delay:${i * 90 + 900}ms">${fmt(d.m)}</text>`;
+      if (tabla) s += `<text class="dato halo" ${HALO} x="${x0 - bw / 2 - 2}" y="${H - pb - h(d.m) - 6}" text-anchor="middle" font-size="10.5" fill="#8a919c" style="animation-delay:${i * 90 + 900}ms">${corto(d.m)}</text>`;
+      if (encima) s += `<text class="dato halo" ${HALO} x="${x0 - 2}" y="${H - pb - h(d.m) - 6}" text-anchor="end" font-size="10.5" fill="#8a919c" style="animation-delay:${i * 90 + 900}ms">${fmt(d.m)}</text>`;
     }
     if (d.ok) {
       const e = estado(d.v, ind);
       s += `<rect x="${x0 + 2}" y="${H - pb - h(d.r)}" width="${bw}" height="${h(d.r)}" rx="3" fill="${COL[e.c]}" class="bar" style="animation-delay:${i * 90 + 250}ms"><title>${MESES[i]} · Real ${fmt(d.r)} (${fmt(d.v * 100, 1)} %)</title></rect>`;
       const ty = H - pb - h(d.r);
-      if (tabla) s += `<text class="dato" x="${x0 + bw / 2 + 2}" y="${ty - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${e.c === 'green' ? '#3b6d11' : e.c === 'amber' ? '#854f0b' : '#a32d2d'}" style="animation-delay:${i * 90 + 1000}ms">${corto(d.r)}</text>`;
-      if (encima) s += `<text class="dato" x="${x0 + 2}" y="${ty - 17}" text-anchor="start" font-size="11.5" font-weight="700" fill="${e.c === 'green' ? '#3b6d11' : e.c === 'amber' ? '#854f0b' : '#a32d2d'}" style="animation-delay:${i * 90 + 1000}ms">${fmt(d.r)}</text>`;
-      if (encima) s += `<text class="dato" x="${x0 + 2}" y="${ty - 5}" text-anchor="start" font-size="10" fill="#6b7280" style="animation-delay:${i * 90 + 1050}ms">${fmt(d.v * 100)}%</text>`;
+      if (tabla) s += `<text class="dato halo" ${HALO} x="${x0 + bw / 2 + 2}" y="${ty - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${e.c === 'green' ? '#3b6d11' : e.c === 'amber' ? '#854f0b' : '#a32d2d'}" style="animation-delay:${i * 90 + 1000}ms">${corto(d.r)}</text>`;
+      if (encima) s += `<text class="dato halo" ${HALO} x="${x0 + 2}" y="${ty - 17}" text-anchor="start" font-size="11.5" font-weight="700" fill="${e.c === 'green' ? '#3b6d11' : e.c === 'amber' ? '#854f0b' : '#a32d2d'}" style="animation-delay:${i * 90 + 1000}ms">${fmt(d.r)}</text>`;
+      if (encima) s += `<text class="dato halo" ${HALO} x="${x0 + 2}" y="${ty - 5}" text-anchor="start" font-size="10" fill="#6b7280" style="animation-delay:${i * 90 + 1050}ms">${fmt(d.v * 100)}%</text>`;
     }
     s += `<text x="${x0}" y="${H - pb + 20}" text-anchor="middle" font-size="12" fill="#6b7280">${ABR[i]}</text>`;
     if (tabla) {
       const y1 = H - pb + 44, y2 = y1 + 18, y3 = y2 + 18, dl = i * 60 + 500;
       const col = d.ok ? { green: '#3b6d11', amber: '#854f0b', red: '#a32d2d' }[estado(d.v, ind).c] : '#9aa1ab';
-      s += `<text class="dato" x="${x0}" y="${y1}" text-anchor="middle" font-size="11" fill="#6b7280" style="animation-delay:${dl}ms">${d.m > 0 ? fmt(d.m) : '—'}</text>`;
-      s += `<text class="dato" x="${x0}" y="${y2}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${col}" style="animation-delay:${dl + 40}ms">${d.ok ? fmt(d.r) : '—'}</text>`;
-      s += `<text class="dato" x="${x0}" y="${y3}" text-anchor="middle" font-size="11" font-weight="600" fill="${col}" style="animation-delay:${dl + 80}ms">${d.ok ? fmt(d.v * 100, 1) + '%' : '—'}</text>`;
+      s += `<text class="dato halo" ${HALO} x="${x0}" y="${y1}" text-anchor="middle" font-size="11" fill="#6b7280" style="animation-delay:${dl}ms">${d.m > 0 ? fmt(d.m) : '—'}</text>`;
+      s += `<text class="dato halo" ${HALO} x="${x0}" y="${y2}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${col}" style="animation-delay:${dl + 40}ms">${d.ok ? fmt(d.r) : '—'}</text>`;
+      s += `<text class="dato halo" ${HALO} x="${x0}" y="${y3}" text-anchor="middle" font-size="11" font-weight="600" fill="${col}" style="animation-delay:${dl + 80}ms">${d.ok ? fmt(d.v * 100, 1) + '%' : '—'}</text>`;
     }
   });
   if (tabla) {
@@ -166,21 +169,44 @@ function acumulado(datos, ind) {
     const ptsR = serie.slice(0, ultimo + 1).map((x, i) => X(i) + ',' + Y(x.r));
     s += `<polygon points="${X(0)},${Y(0)} ${ptsR.join(' ')} ${X(ultimo)},${Y(0)}" fill="url(#gradAcum)" class="fade-in" style="animation-delay:900ms"/>`;
     s += linea(serie.map((x) => x.r), accent, 'stroke-width="3" stroke-linejoin="round"');
+    // Cada etiqueta va del lado contrario a la línea de la meta (arriba si el real va por encima, abajo si va por debajo)
     serie.slice(0, ultimo + 1).forEach((x, i) => {
       s += `<circle cx="${X(i)}" cy="${Y(x.r)}" r="4" fill="${accent}" stroke="#fff" stroke-width="1.5" class="fade-in" style="animation-delay:${400 + i * 80}ms"><title>${MESES[i]} · Real acumulado ${fmt(x.r)} · Meta acumulada ${fmt(x.m)}</title></circle>`;
-      if (i !== ultimo) s += `<text class="dato" x="${X(i)}" y="${Y(x.r) - 10}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${accent}" style="animation-delay:${700 + i * 80}ms">${fmt(x.r)}</text>`;
+      if (i === ultimo) return;
+      let ly = x.r >= x.m ? Y(x.r) - 10 : Y(x.r) + 18;
+      if (ly > Y(0) - 4) ly = Y(x.r) - 10; // muy abajo: mejor encima
+      s += `<text class="dato halo" x="${X(i)}" y="${ly}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${accent}" ${HALO} style="animation-delay:${700 + i * 80}ms">${corto(x.r)}</text>`;
     });
+  }
+
+  // Etiquetas del final (real, brecha, meta y año anterior) sin que se monten unas sobre otras
+  const ocupado = [];
+  /** Devuelve una altura cercana a `y` que no choque con las etiquetas ya puestas */
+  const libre = (y, alto) => {
+    for (let k = 0; k < 20; k++) {
+      const choque = ocupado.find((o) => Math.abs(o - y) < alto);
+      if (choque == null) break;
+      y = y >= choque ? choque + alto : choque - alto;
+    }
+    ocupado.push(y);
+    return y;
+  };
+  if (ultimo >= 0) {
     const u = serie[ultimo], brecha = u.r - u.m;
-    s += `<text x="${X(ultimo) + 10}" y="${Y(u.r) + 4}" font-size="12" font-weight="600" fill="${accent}">${fmt(u.r)}</text>`;
-    s += `<text x="${X(ultimo) + 10}" y="${Y(u.r) + 20}" font-size="11" fill="${brecha >= 0 ? '#3b6d11' : '#a32d2d'}">${brecha >= 0 ? '+' : ''}${fmt(brecha)} vs. meta</text>`;
+    const arriba = u.r >= u.m;
+    const y1 = arriba ? Y(u.r) - 22 : Y(u.r) + 4, y2 = y1 + 15;
+    const xL = X(ultimo) + 10;
+    if (ultimo >= 10) ocupado.push(y1, y2); // comparten el margen derecho con la meta
+    s += `<text class="halo" x="${xL}" y="${y1}" font-size="12" font-weight="700" fill="${accent}" ${HALO}>${fmt(u.r)}</text>`;
+    s += `<text class="halo" x="${xL}" y="${y2}" font-size="11" font-weight="600" fill="${brecha >= 0 ? '#3b6d11' : '#a32d2d'}" ${HALO}>${brecha >= 0 ? '+' : ''}${fmt(brecha)} vs. meta</text>`;
   }
   const uM = serie[11];
+  const yMeta = libre(Y(uM.m) + 4, 14);
+  s += `<text class="halo" x="${X(11) + 8}" y="${yMeta}" font-size="11" fill="#5f6670" ${HALO}>Meta ${fmt(uM.m)}</text>`;
   if (tieneAnt) {
-    let ya = Y(uM.a) + 4;
-    if (Math.abs(ya - (Y(uM.m) + 4)) < 14) ya += ya >= Y(uM.m) + 4 ? 13 : -13;
-    s += `<text x="${X(11) + 8}" y="${ya}" font-size="11" font-weight="600" fill="#7c5cc4">${ind.anio - 1} ${fmt(uM.a)}</text>`;
+    const ya = libre(Y(uM.a) + 4, 14);
+    s += `<text class="halo" x="${X(11) + 8}" y="${ya}" font-size="11" font-weight="600" fill="#7c5cc4" ${HALO}>${ind.anio - 1} ${fmt(uM.a)}</text>`;
   }
-  s += `<text x="${X(11) + 8}" y="${Y(uM.m) + 4}" font-size="11" fill="#5f6670">Meta ${fmt(uM.m)}</text>`;
   return s + '</svg>';
 }
 
@@ -208,4 +234,36 @@ function spark(ds, ind, sel) {
     s += `<rect x="${x}" y="${(H - hh).toFixed(1)}" width="${bw}" height="${hh.toFixed(1)}" rx="1.5" fill="${COL[estado(d.v, ind).c]}" opacity="${i === sel ? 1 : .55}"><title>${MESES[i]} · ${fmt(d.v * 100, 1)} %</title></rect>`;
   });
   return s + '</svg>';
+}
+
+/* ---------- Tarjeta compacta de cumplimiento ---------- */
+
+const ESCALA_TC = 1.5; // las barras de todas las tarjetas van de 0 % a 150 %, para poder compararlas
+
+/**
+ * Tarjeta con el cumplimiento en grande, una barra con la marca de la meta y algunos datos.
+ *  titulo · v (0.85 = 85 %, null = sin dato) · ind (para los rangos) · unidad
+ *  datos: [[etiqueta, valor, clase]] · abrir: id del indicador (la tarjeta se vuelve botón)
+ *  vacio: texto cuando no hay dato
+ */
+function tarjeta({ titulo, v, ind, unidad, datos = [], abrir, vacio = 'Sin datos' }) {
+  const e = v != null ? estado(v, ind) : null;
+  const tag = abrir ? 'button' : 'div';
+  const ancho = v != null ? Math.min(v, ESCALA_TC) / ESCALA_TC * 100 : 0;
+  return `<${tag} class="tc ${e ? e.c : 'gray'}"${abrir ? ` data-abrir="${esc(abrir)}"` : ''}>
+    <span class="tc-head"><strong>${esc(titulo)}</strong>${e ? `<span class="pill ${e.c}">${e.t}</span>` : `<span class="pill gray">${esc(vacio)}</span>`}</span>
+    <span class="tc-val">${v != null ? `<b>${fmt(v * 100, 1)}%</b>` : '<b class="nd">—</b>'}${unidad ? `<small>${esc(unidad)}</small>` : ''}</span>
+    <span class="tc-bar" title="La marca negra es la meta (100 %)"><span class="tc-fill" style="width:${ancho.toFixed(1)}%"></span><i style="left:${(100 / ESCALA_TC).toFixed(2)}%"></i>${v > ESCALA_TC ? '<em>+</em>' : ''}</span>
+    <span class="tc-datos">${datos.map(([l, val, cls]) => `<span><small>${esc(l)}</small><b class="${cls || ''}">${val}</b></span>`).join('')}</span>
+  </${tag}>`;
+}
+
+/** Barra apilada con cuántas secciones están en meta, en riesgo, bajo la meta y sin datos */
+function distribucion(n) {
+  const total = n.green + n.amber + n.red + n.gray;
+  if (!total) return '';
+  const seg = [['green', 'En meta'], ['amber', 'En riesgo'], ['red', 'Bajo la meta'], ['gray', 'Sin datos']]
+    .filter(([c]) => n[c])
+    .map(([c, t]) => `<span class="dist-${c}" style="flex:${n[c]}" title="${t}: ${n[c]} de ${total}">${n[c]}</span>`).join('');
+  return `<div class="dist" role="img" aria-label="${n.green} en meta, ${n.amber} en riesgo, ${n.red} bajo la meta, ${n.gray} sin datos">${seg}</div>`;
 }

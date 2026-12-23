@@ -30,7 +30,7 @@ function renderMes() {
   $('#pmFecha').textContent = `Generado el ${hoy}`;
   $('#pmPie').textContent = `${cfg.empresa ? cfg.empresa + ' · ' : ''}Tablero de cumplimiento · ${MESES[mesSel]} ${anios}`;
 
-  let enMeta = 0, enRiesgo = 0, bajo = 0;
+  const n = { green: 0, amber: 0, red: 0, gray: 0 };
   const filas = delAnio().map((ind) => {
     const cc = calcular(ind);
     const d = cc.datos[mesSel];
@@ -42,12 +42,10 @@ function renderMes() {
       if (pi) p = calcular(pi).datos[11];
     }
     const e = d.ok ? estado(d.v, ind) : null;
-    if (e) { if (e.c === 'green') enMeta++; else if (e.c === 'amber') enRiesgo++; else bajo++; }
+    n[e ? e.c : 'gray']++;
     return { ind, d, e, p, ds: cc.datos };
   });
-  $('#mEnMeta').textContent = enMeta;
-  $('#mRiesgo').textContent = enRiesgo;
-  $('#mBajo').textContent = bajo;
+  pintarConteo('m', n);
 
   const orden = filas.slice().sort((a, b) => (b.d.ok ? b.d.v : -1) - (a.d.ok ? a.d.v : -1));
   const maxV = Math.max(1.2, ...orden.filter((f) => f.d.ok).map((f) => f.d.v));
@@ -77,16 +75,14 @@ function renderMes() {
       </tr>`;
     }).join('') + '</tbody>';
 
-  $('#gridMes').innerHTML = filas.map(({ ind, d, e }) => `
-    <button class="month res-card" data-abrir="${ind.id}">
-      <div class="month-head"><strong>${esc(ind.nombre)}</strong></div>
-      <div class="res-meta">${e ? `<span class="pill ${e.c}">${e.t}</span>` : '<span class="pill gray">Sin real aún</span>'}<span>${esc(ind.unidad)}</span></div>
-      ${gauge(d.v, ind)}
-      <div class="month-foot">
-        <span>Meta: ${d.m > 0 ? fmt(d.m) : '—'}</span>
-        <span>Real: ${!isNaN(d.r) ? fmt(d.r) : '—'}</span>
-      </div>
-    </button>`).join('');
+  $('#gridMes').innerHTML = filas.map(({ ind, d }) => tarjeta({
+    titulo: ind.nombre, v: d.v, ind, unidad: ind.unidad, abrir: ind.id, vacio: 'Sin real aún',
+    datos: [
+      ['Meta', d.m > 0 ? fmt(d.m) : '—'],
+      ['Real', !isNaN(d.r) ? fmt(d.r) : '—'],
+      ['Diferencia', d.ok ? (d.r - d.m > 0 ? '+' : '') + fmt(d.r - d.m) : '—', d.ok ? (d.r >= d.m ? 'txt-green' : 'txt-red') : ''],
+    ],
+  })).join('');
 }
 
 $('#btnPdfMes').addEventListener('click', () => {

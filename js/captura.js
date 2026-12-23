@@ -22,16 +22,33 @@ function renderCaptura() {
   $('#errRangos').textContent = '';
   $('#thAnt').textContent = `Real ${Number(ind.anio) - 1 || 'año anterior'}`;
 
+  const lblAnt = `Real ${Number(ind.anio) - 1 || 'año anterior'}`;
   $('#tablaMeses').innerHTML = MESES.map((m, i) => `
     <tr>
-      <td>${m}</td>
-      <td><input type="text" inputmode="decimal" data-i="${i}" data-k="meta" value="${esc(ind.meses[i].meta)}" aria-label="Meta ${m}"></td>
-      <td><input type="text" inputmode="decimal" data-i="${i}" data-k="real" value="${esc(ind.meses[i].real)}" aria-label="Real ${m}"></td>
-      <td><input type="text" inputmode="decimal" data-i="${i}" data-k="ant" value="${esc(ind.meses[i].ant ?? '')}" aria-label="Año anterior ${m}"></td>
-      <td id="c${i}"></td>
+      <td class="mes">${m}</td>
+      <td data-l="Meta"><input type="text" inputmode="decimal" data-i="${i}" data-k="meta" value="${esc(verNum(ind.meses[i].meta))}" aria-label="Meta ${m}"></td>
+      <td data-l="Real"><input type="text" inputmode="decimal" data-i="${i}" data-k="real" value="${esc(verNum(ind.meses[i].real))}" aria-label="Real ${m}"></td>
+      <td data-l="${esc(lblAnt)}"><input type="text" inputmode="decimal" data-i="${i}" data-k="ant" value="${esc(verNum(ind.meses[i].ant))}" aria-label="${esc(lblAnt)} ${m}"></td>
+      <td id="c${i}" class="cum-cap"></td>
     </tr>`).join('');
   actualizarFilas();
 }
+
+/**
+ * Cómo se muestra un valor guardado en las casillas: con puntos de miles y coma decimal (1.373.684 · 151.082,5).
+ * Lo que se muestra se vuelve a leer igual con num(), así que no cambia el dato si no lo editas.
+ */
+function verNum(v) {
+  const s = String(v ?? '').trim();
+  const n = num(s);
+  return s === '' || isNaN(n) ? s : n.toLocaleString('es-CO', { maximumFractionDigits: 2 });
+}
+
+/* Al salir de una casilla, el número queda con el formato de miles */
+$('#tablaMeses').addEventListener('focusout', (e) => {
+  const el = e.target;
+  if (el.dataset && el.dataset.k) el.value = verNum(actual().meses[+el.dataset.i][el.dataset.k]);
+});
 
 function actualizarFilas() {
   const ind = actual();

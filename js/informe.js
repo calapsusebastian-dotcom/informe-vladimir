@@ -95,34 +95,32 @@ function renderInforme() {
 function renderResumen() {
   const anios = anioActivo();
   $('#resSub').textContent = `Año ${anios} · Cumplimiento acumulado a la fecha de cada sección`;
-  let enMeta = 0, enRiesgo = 0, bajo = 0;
+  const n = { green: 0, amber: 0, red: 0, gray: 0 };
   const calc = delAnio().map((ind) => ({ ind, c: calcular(ind) }));
   renderRanking(calc);
   renderSemaforo(calc);
   $('#resGrid').innerHTML = calc.map(({ ind, c }) => {
-    const e = c.total != null ? estado(c.total, ind) : null;
-    if (e) { if (e.c === 'green') enMeta++; else if (e.c === 'amber') enRiesgo++; else bajo++; }
-    const pill = e ? `<span class="pill ${e.c}">${e.t}</span>` : '<span class="pill gray">Sin datos</span>';
-    return `
-      <button class="month res-card" data-abrir="${ind.id}">
-        <div class="month-head"><strong>${esc(ind.nombre)}</strong></div>
-        <div class="res-meta">${pill}<span>${ind.unidad ? esc(ind.unidad) : ''}</span></div>
-        ${gauge(c.total, ind)}
-        <div class="month-foot">
-          <span>Real: ${c.conDato ? fmt(c.tr) : '—'}</span>
-          <span>Meta a la fecha: ${c.conDato ? fmt(c.tm) : '—'}</span>
-        </div>
-        <div class="month-foot" style="border-top:0;padding-top:2px">
-          <span>Avance meta anual</span><strong style="color:var(--text)">${c.avance != null ? fmt(c.avance * 100, 1) + '%' : '—'}</strong>
-        </div>
-        <div class="month-foot" style="border-top:0;padding-top:0">
-          <span>vs. ${ind.anio - 1} (mismos meses)</span><strong class="${clsVar(c.vari)}">${fmtVar(c.vari)}</strong>
-        </div>
-      </button>`;
+    n[c.total != null ? estado(c.total, ind).c : 'gray']++;
+    return tarjeta({
+      titulo: ind.nombre, v: c.total, ind, unidad: ind.unidad, abrir: ind.id,
+      datos: [
+        ['Real a la fecha', c.conDato ? fmt(c.tr) : '—'],
+        ['Meta a la fecha', c.conDato ? fmt(c.tm) : '—'],
+        ['Avance del año', c.avance != null ? fmt(c.avance * 100, 1) + '%' : '—'],
+        [`vs. ${ind.anio - 1}`, fmtVar(c.vari), clsVar(c.vari)],
+      ],
+    });
   }).join('');
-  $('#rEnMeta').textContent = enMeta;
-  $('#rRiesgo').textContent = enRiesgo;
-  $('#rBajo').textContent = bajo;
+  pintarConteo('r', n);
+}
+
+/** Llena las tarjetas de "en meta / en riesgo / bajo / sin datos" y la barra de distribución */
+function pintarConteo(prefijo, n) {
+  $(`#${prefijo}EnMeta`).textContent = n.green;
+  $(`#${prefijo}Riesgo`).textContent = n.amber;
+  $(`#${prefijo}Bajo`).textContent = n.red;
+  $(`#${prefijo}Sin`).textContent = n.gray;
+  $(`#${prefijo}Dist`).innerHTML = distribucion(n);
 }
 
 function renderRanking(calc) {
@@ -221,19 +219,13 @@ function renderDetalle() {
   $('#barras').innerHTML = barras(c.datos, ind);
   $('#acum').innerHTML = acumulado(c.datos, ind);
 
-  $('#meses').innerHTML = c.datos.map((d, i) => {
-    const e = d.ok ? estado(d.v, ind) : null;
-    const pill = e ? `<span class="pill ${e.c}">${e.t}</span>` : '<span class="pill gray">Pendiente</span>';
-    return `
-      <div class="month">
-        <div class="month-head"><strong>${MESES[i]}</strong>${pill}</div>
-        ${gauge(d.v, ind)}
-        <div class="month-foot">
-          <span>Meta: ${d.m > 0 ? fmt(d.m) : '—'}</span>
-          <span>Real: ${!isNaN(d.r) ? fmt(d.r) : '—'}</span>
-        </div>
-      </div>`;
-  }).join('');
+  $('#meses').innerHTML = c.datos.map((d, i) => tarjeta({
+    titulo: MESES[i], v: d.v, ind, vacio: 'Pendiente',
+    datos: [
+      ['Meta', d.m > 0 ? fmt(d.m) : '—'],
+      ['Real', !isNaN(d.r) ? fmt(d.r) : '—'],
+    ],
+  })).join('');
 
   $('#lg1').textContent = `Bajo la meta: menos de ${fmt(ind.lo)} %`;
   $('#lg2').textContent = `En riesgo: ${fmt(ind.lo)} a ${fmt(ind.hi)} %`;

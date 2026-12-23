@@ -31,6 +31,11 @@ Los archivos de `js/` se cargan en el orden de `index.html`; ese orden importa.
 Con Node.js instalado, en esta carpeta: `npm test`. No hay que instalar nada más.
 Revisan la lectura de números (`1.500`, `1,5`, `-1.234,5`…), la lectura del Excel y la combinación de cambios entre varias personas.
 
+## Modo presentación y modo oscuro
+Arriba a la derecha hay dos botones:
+- **⛶ Presentación:** pantalla completa, letra más grande y sin botones de edición, para mostrar el tablero en una reunión. Abajo queda una barra para pasar entre *Informe* y *Por mes*. Se sale con **Esc** o con *Salir*.
+- **☾ Modo oscuro:** se recuerda en cada navegador. Al imprimir o exportar a PDF siempre sale en claro.
+
 ## Exportar a Excel
 En *Ver informe* y en *Por mes* está el botón **Exportar Excel**. Descarga un archivo con 4 hojas del año que estás viendo:
 *Resumen*, *el mes elegido*, *Semáforo* y *Mes a mes* (una fila por sección y mes, con filtros, lista para tablas dinámicas).
