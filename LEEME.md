@@ -36,6 +36,12 @@ Arriba a la derecha hay dos botones:
 - **⛶ Presentación:** pantalla completa, letra más grande y sin botones de edición, para mostrar el tablero en una reunión. Abajo queda una barra para pasar entre *Informe* y *Por mes*. Se sale con **Esc** o con *Salir*.
 - **☾ Modo oscuro:** se recuerda en cada navegador. Al imprimir o exportar a PDF siempre sale en claro.
 
+## Lectura rápida
+- **Conclusión:** arriba del Resumen, de cada sección y de *Por mes* hay una frase que se escribe sola con los datos (cuántas secciones están en meta, cuánto falta, mejor y peor).
+- **Ficha al pasar o tocar:** en las gráficas, el semáforo y las celdas con detalle, al pasar el mouse (o tocar en el celular) aparece una ficha con meta, real, diferencia y cumplimiento de ese mes.
+- **Celular:** las gráficas mes a mes se deslizan de lado para ver los 12 meses sin que se amontonen.
+- **Ingresar datos:** *Pegar desde Excel*, *Datos del informe* y *Respaldo* están plegados; se abren con un clic y cada navegador recuerda cuáles dejaste abiertos.
+
 ## Exportar a Excel
 En *Ver informe* y en *Por mes* está el botón **Exportar Excel**. Descarga un archivo con 4 hojas del año que estás viendo:
 *Resumen*, *el mes elegido*, *Semáforo* y *Mes a mes* (una fila por sección y mes, con filtros, lista para tablas dinámicas).

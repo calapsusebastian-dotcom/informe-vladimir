@@ -129,7 +129,48 @@ function barras(datos, ind) {
     pts.forEach((q) => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#fff" stroke="#5f6670" stroke-width="1.5" class="fade-in" style="animation-delay:800ms"><title>${MESES[q[3]]} · ${ind.anio - 1}: ${fmt(q[2])}</title></circle>`; });
   }
   s += `<line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" stroke="#c9ced6"/>`;
+  // Una zona invisible por mes (todo el alto, tabla incluida) que muestra la ficha del mes al pasar o tocar
+  datos.forEach((d, i) => {
+    s += `<rect class="hit" x="${(pl + cw * i).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${H}" fill="transparent" data-tip="${esc(fichaMes(d, i, ind))}"/>`;
+  });
   return s + '</svg>';
+}
+
+/* ---------- Fichas de datos (se ven al pasar el mouse o tocar) ---------- */
+
+const filaFicha = (l, v, cls) => `<span>${l}</span><b class="${cls || ''}">${v}</b>`;
+const conSigno = (n) => (n > 0 ? '+' : '') + fmt(n);
+
+/** Ficha de un mes en el gráfico de barras: meta, real, diferencia, cumplimiento y año anterior */
+function fichaMes(d, i, ind) {
+  const e = d.ok ? estado(d.v, ind) : null;
+  let h = `<span class="tip-h"><strong>${MESES[i]} ${esc(ind.anio)}</strong>${e ? `<em class="pill ${e.c}">${e.t}</em>` : '<em class="pill gray">Pendiente</em>'}</span><span class="tip-g">`;
+  h += filaFicha('Meta', d.m > 0 ? fmt(d.m) : '—');
+  h += filaFicha('Real', !isNaN(d.r) ? fmt(d.r) : '—');
+  if (d.ok) {
+    h += filaFicha('Diferencia', conSigno(d.r - d.m), d.r >= d.m ? 'txt-green' : 'txt-red');
+    h += filaFicha('Cumplimiento', fmt(d.v * 100, 1) + ' %');
+  }
+  if (d.a >= 0) {
+    h += filaFicha(`Real ${ind.anio - 1}`, fmt(d.a));
+    if (d.ok && d.a > 0) { const x = d.r / d.a - 1; h += filaFicha(`vs. ${ind.anio - 1}`, fmtVar(x), clsVar(x)); }
+  }
+  return h + '</span>';
+}
+
+/** Ficha de un mes en el acumulado */
+function fichaAcum(x, i, ind, tieneAnt) {
+  let h = `<span class="tip-h"><strong>Acumulado a ${MESES[i].toLowerCase()} ${esc(ind.anio)}</strong></span><span class="tip-g">`;
+  h += filaFicha('Meta acumulada', fmt(x.m));
+  if (x.r != null) {
+    h += filaFicha('Real acumulado', fmt(x.r));
+    h += filaFicha('Brecha', conSigno(x.r - x.m), x.r >= x.m ? 'txt-green' : 'txt-red');
+    if (x.m > 0) h += filaFicha('Cumplimiento', fmt(x.r / x.m * 100, 1) + ' %');
+  } else {
+    h += filaFicha('Real acumulado', 'Pendiente');
+  }
+  if (tieneAnt) h += filaFicha(`${ind.anio - 1} acumulado`, fmt(x.a));
+  return h + '</span>';
 }
 
 /** Líneas de acumulado: real vs. meta (y año anterior) */
@@ -207,6 +248,9 @@ function acumulado(datos, ind) {
     const ya = libre(Y(uM.a) + 4, 14);
     s += `<text class="halo" x="${X(11) + 8}" y="${ya}" font-size="11" font-weight="600" fill="#7c5cc4" ${HALO}>${ind.anio - 1} ${fmt(uM.a)}</text>`;
   }
+  serie.forEach((x, i) => {
+    s += `<rect class="hit" x="${(X(i) - cw / 2).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${H - pb + 20}" fill="transparent" data-tip="${esc(fichaAcum(x, i, ind, tieneAnt))}"/>`;
+  });
   return s + '</svg>';
 }
 

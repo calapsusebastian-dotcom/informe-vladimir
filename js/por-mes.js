@@ -46,6 +46,9 @@ function renderMes() {
     return { ind, d, e, p, ds: cc.datos };
   });
   pintarConteo('m', n);
+  $('#mesFrase').innerHTML = fraseConclusion(
+    filas.map(({ ind, d }) => ({ nombre: ind.nombre, v: d.ok ? d.v : null, ind })),
+    `${MESES[mesSel]} ${anios}`, ['área', 'áreas'], ['aún no tiene real', 'aún no tienen real']);
 
   const orden = filas.slice().sort((a, b) => (b.d.ok ? b.d.v : -1) - (a.d.ok ? a.d.v : -1));
   const maxV = Math.max(1.2, ...orden.filter((f) => f.d.ok).map((f) => f.d.v));

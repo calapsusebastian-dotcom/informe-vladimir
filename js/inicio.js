@@ -13,6 +13,75 @@ function mostrar(vista) {
 }
 
 /* =========================================================
+   FICHA DE DATOS (tooltip)
+   Reemplaza el cuadrito gris del navegador. Sirve para:
+   - elementos con data-tip (HTML armado por los gráficos)
+   - elementos con title o con <title> en SVG (se convierten al pasar)
+   Con mouse aparece al pasar; con el dedo, al tocar (y se quita al tocar en otro lado).
+   ========================================================= */
+(function () {
+  const tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tip);
+  let actual = null;
+
+  /** El elemento con ficha más cercano al que está bajo el puntero (o null) */
+  function objetivo(t) {
+    for (let e = t; e && e.nodeType === 1 && e !== document.body; e = e.parentNode) {
+      if (e.dataset && e.dataset.tip) return e;
+      if (!e.closest('main')) return null;
+      const titulo = e.hasAttribute('title') ? e.getAttribute('title')
+        : (e.querySelector && e.querySelector(':scope > title') ? e.querySelector(':scope > title').textContent : null);
+      if (titulo) {
+        e.dataset.tip = esc(titulo);
+        e.removeAttribute('title');
+        const t2 = e.querySelector && e.querySelector(':scope > title');
+        if (t2) t2.remove();
+        return e;
+      }
+    }
+    return null;
+  }
+
+  function mover(x, y) {
+    const r = tip.getBoundingClientRect(), m = 14;
+    let left = x + m, top = y + m;
+    if (left + r.width > innerWidth - 8) left = Math.max(8, x - r.width - m);
+    if (top + r.height > innerHeight - 8) top = Math.max(8, y - r.height - m);
+    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  }
+
+  function mostrarTip(el, e) {
+    if (el !== actual) { tip.innerHTML = el.dataset.tip; actual = el; }
+    tip.classList.add('show');
+    mover(e.clientX, e.clientY);
+  }
+  function ocultar() { actual = null; tip.classList.remove('show'); }
+
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const el = objetivo(e.target);
+    if (el) mostrarTip(el, e); else ocultar();
+  });
+  document.addEventListener('pointermove', (e) => { if (actual && e.pointerType === 'mouse') mover(e.clientX, e.clientY); });
+  document.addEventListener('pointerleave', ocultar);
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const el = objetivo(e.target);
+    if (el) mostrarTip(el, e); else ocultar();
+  });
+  addEventListener('scroll', () => { if (actual) ocultar(); }, { passive: true });
+  addEventListener('blur', ocultar);
+})();
+
+/* Secciones plegables de "Ingresar datos": se recuerda cuáles dejaste abiertas */
+document.querySelectorAll('details.plegable').forEach((d) => {
+  try { if (localStorage.getItem('plg-' + d.id) === '1') d.open = true; } catch (e) { /* sin almacenamiento */ }
+  d.addEventListener('toggle', () => { try { localStorage.setItem('plg-' + d.id, d.open ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } });
+});
+
+/* =========================================================
    MODO OSCURO
    ========================================================= */
 function ponerTema(oscuro) {

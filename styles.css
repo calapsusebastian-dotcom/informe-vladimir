@@ -739,3 +739,90 @@ body.presentar .bar-presentar:hover, body.presentar .bar-presentar:focus-within 
   [data-tema="oscuro"] svg .halo { stroke: var(--card); }
   [data-tema="oscuro"] .line.dashed { border-top-color: #8b95a3; }
 }
+
+/* =========================================================
+   REDISEÑO v3: conclusión, ficha de datos, gráficos en celular
+   e "Ingresar datos" con secciones plegables.
+   (Los velocímetros no se tocan.)
+   ========================================================= */
+
+/* ---------- Conclusión en una frase ---------- */
+.conclusion:empty { display: none; }
+.conclusion {
+  margin: 16px 0 4px; padding: 14px 18px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
+}
+.conclusion p { margin: 0; }
+.frase-1 { font-size: 16.5px; line-height: 1.45; color: var(--text); }
+.frase-1 b { font-weight: 700; }
+.frase-per {
+  display: inline-block; margin-right: 10px; padding: 2px 10px; border-radius: 999px; vertical-align: 1px;
+  background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .01em;
+}
+.frase-2 { margin-top: 6px !important; font-size: 13.5px; color: var(--muted); }
+.frase-2 b { color: var(--text); font-weight: 600; }
+.frase-2 b.txt-green { color: var(--green-tx); } .frase-2 b.txt-red { color: var(--red-tx); }
+.muted-inline { color: var(--muted); font-size: 14px; }
+#infFrase { margin: 4px 0 14px; }
+
+/* ---------- Ficha de datos (tooltip) ---------- */
+.tip {
+  position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none;
+  max-width: 280px; padding: 10px 12px; border-radius: 10px;
+  background: #1d2129; color: #f1f3f6; font-size: 12.5px; line-height: 1.4;
+  box-shadow: 0 12px 30px -10px rgba(0,0,0,.45); opacity: 0; transition: opacity .12s;
+}
+.tip.show { opacity: 1; }
+.tip-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.tip-h strong { font-size: 13px; }
+.tip em.pill { font-style: normal; font-size: 11px; padding: 1px 8px; }
+.tip-g { display: grid; grid-template-columns: auto auto; gap: 3px 16px; }
+.tip-g span { color: #aab2bd; }
+.tip-g b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tip-g b.txt-green { color: #a9d57b; } .tip-g b.txt-red { color: #f3a3a2; }
+svg .hit { cursor: crosshair; }
+svg .hit:hover { fill: rgba(31, 95, 191, .06); }
+[data-tema="oscuro"] .tip { background: #2a323d; border: 1px solid #3a434f; }
+@media print { .tip { display: none !important; } }
+
+/* ---------- Gráficos en celular: más grandes y con desplazamiento lateral ---------- */
+.desliza { display: none; }
+@media (max-width: 760px) {
+  #barras, #acum {
+    overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px 6px;
+    scrollbar-width: thin;
+  }
+  #barras svg, #acum svg { min-width: 720px; }
+  .desliza { display: block; margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+}
+
+/* ---------- Ingresar datos ---------- */
+.excel-bar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.excel-bar .excel-txt { flex: 1 1 380px; }
+.excel-bar h2 { margin-bottom: 4px; }
+.excel-bar .hint { margin: 0; }
+.excel-bar .error { flex-basis: 100%; }
+
+.plegable { padding: 0; }
+.plegable > summary {
+  list-style: none; cursor: pointer; padding: 16px 22px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.plegable > summary::-webkit-details-marker { display: none; }
+.plegable > summary::after {
+  content: ''; flex: none; width: 9px; height: 9px; margin-right: 4px;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg) translateY(-3px); transition: transform .2s;
+}
+.plegable[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.plegable > summary:hover h2 { color: var(--accent); }
+.plg-tit h2 { margin: 0; }
+.plg-tit small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.plg-cuerpo { padding: 0 22px 20px; border-top: 1px solid var(--border); padding-top: 14px; }
+@media (max-width: 760px) {
+  .plegable > summary { padding: 14px 16px; }
+  .plg-cuerpo { padding: 12px 16px 16px; }
+  .frase-1 { font-size: 15px; }
+  .conclusion { padding: 12px 14px; }
+}

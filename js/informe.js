@@ -121,6 +121,67 @@ function renderResumen() {
       </button>`;
   }).join('');
   pintarConteo('r', n);
+  const corte = state.config.corte || corteAuto();
+  $('#resFrase').innerHTML = fraseConclusion(
+    calc.map(({ ind, c }) => ({ nombre: ind.nombre, v: c.total, ind })),
+    corte ? `Acumulado a ${corte.toLowerCase()}` : `Año ${anios}`,
+    ['sección', 'secciones'], ['aún no tiene datos', 'aún no tienen datos']);
+}
+
+/* ---------- Conclusión en una frase ---------- */
+
+const plural = (n, uno, varios) => (n === 1 ? uno : varios);
+const juntar = (partes) => partes.length <= 1 ? partes.join('') : partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1];
+
+/**
+ * Frase de conclusión para un grupo de secciones.
+ * items: [{ nombre, v }] con v = cumplimiento (null si no hay dato) · ind para los rangos de cada uno
+ * periodo: "Acumulado a octubre 2026" · cosa: ['sección', 'secciones'] · sinDato: texto para las que no tienen real
+ */
+function fraseConclusion(items, periodo, cosa, sinDato) {
+  const con = items.filter((x) => x.v != null);
+  const total = items.length;
+  if (!total) return '';
+  if (!con.length) return `<p class="frase-1"><span class="frase-per">${esc(periodo)}</span>Todavía no hay datos de real para ${plural(total, 'esta ' + cosa[0], 'estas ' + total + ' ' + cosa[1])}.</p>`;
+  const n = { green: 0, amber: 0, red: 0 };
+  con.forEach((x) => { n[estado(x.v, x.ind).c]++; });
+  const partes = [];
+  if (n.green) partes.push(`<b class="txt-green">${n.green}</b> ${plural(n.green, 'está', 'están')} en meta`);
+  if (n.amber) partes.push(`<b class="txt-amber">${n.amber}</b> en riesgo`);
+  if (n.red) partes.push(`<b class="txt-red">${n.red}</b> bajo la meta`);
+  if (!n.green) partes.unshift(`<b class="txt-red">ninguna</b> está en meta`);
+  let h = `<p class="frase-1"><span class="frase-per">${esc(periodo)}</span>De ${plural(total, 'la', 'las')} ${total} ${plural(total, cosa[0], cosa[1])}, ${juntar(partes)}.`;
+  const sin = total - con.length;
+  if (sin) h += ` <span class="muted-inline">${sin} ${plural(sin, sinDato[0], sinDato[1])}.</span>`;
+  h += '</p>';
+  if (con.length >= 2) {
+    const orden = con.slice().sort((a, b) => b.v - a.v);
+    const mejor = orden[0], peor = orden[orden.length - 1];
+    h += `<p class="frase-2">Mejor cumplimiento: <b>${esc(mejor.nombre)}</b> (${fmt(mejor.v * 100, 1)} %) · Más bajo: <b>${esc(peor.nombre)}</b> (${fmt(peor.v * 100, 1)} %)</p>`;
+  }
+  return h;
+}
+
+/** Frase de conclusión de una sola sección (vista de detalle) */
+function fraseSeccion(ind, c) {
+  if (c.total == null) return `<p class="frase-1">Todavía no hay datos de real para esta sección en ${esc(ind.anio)}.</p>`;
+  const e = estado(c.total, ind), dif = c.tr - c.tm;
+  const u = ind.unidad ? ' ' + esc(ind.unidad) : '';
+  let h = `<p class="frase-1"><span class="frase-per">Acumulado a ${MESES[ultimoConReal(ind)].toLowerCase()} ${esc(ind.anio)}</span>Lleva el <b class="txt-${e.c}">${fmt(c.total * 100, 1)} %</b> de la meta a la fecha: <b class="txt-${e.c}">${e.t.toLowerCase()}</b>. `;
+  h += dif >= 0 ? `La supera en <b class="txt-green">${fmt(dif)}${u}</b>.` : `Le faltan <b class="txt-red">${fmt(-dif)}${u}</b> para alcanzarla.`;
+  h += '</p>';
+  const extra = [];
+  if (c.avance != null) extra.push(`Avance contra la meta del año: <b>${fmt(c.avance * 100, 1)} %</b>`);
+  extra.push(`<b>${c.enMeta} de ${c.conDato}</b> meses en meta`);
+  if (c.vari != null) extra.push(`vs. ${ind.anio - 1}: <b class="${clsVar(c.vari)}">${fmtVar(c.vari)}</b>`);
+  return h + `<p class="frase-2">${extra.join(' · ')}</p>`;
+}
+
+/** Último mes con real de un indicador (0 si no hay) */
+function ultimoConReal(ind) {
+  let u = 0;
+  ind.meses.forEach((x, i) => { if (x.real !== '' && !isNaN(num(x.real)) && num(x.meta) > 0) u = i; });
+  return u;
 }
 
 /** Llena las tarjetas de "en meta / en riesgo / bajo / sin datos" y la barra de distribución */
@@ -219,6 +280,7 @@ function renderDetalle() {
   $('#kMeses').textContent = `${c.enMeta} de ${c.conDato}`;
   $('#kAnual').textContent = c.avance != null ? fmt(c.avance * 100, 1) + '%' : '—';
   $('#kMetaAnual').textContent = c.metaAnual ? 'Meta del año: ' + fmt(c.metaAnual) : '';
+  $('#infFrase').innerHTML = fraseSeccion(ind, c);
 
   $('#kVar').textContent = fmtVar(c.vari);
   $('#kVar').className = clsVar(c.vari);
