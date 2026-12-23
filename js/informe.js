@@ -2,8 +2,6 @@
    Sección 2: Informe (resumen, ranking, semáforo y detalle)
    ========================================================= */
 
-let vistaInforme = 'resumen';
-
 /* ---------- Año seleccionado (informe y Por mes) ---------- */
 let anioSel = null;
 const listaAnios = () => [...new Set(state.indicadores.map((i) => String(i.anio)))].sort();
@@ -27,7 +25,7 @@ $('#selAnio').addEventListener('change', (e) => {
   mesSel = null;
   const lista = delAnio();
   if (!lista.some((i) => i.id === state.actual)) state.actual = lista[0].id;
-  if ($('#porMes').classList.contains('active')) renderMes(); else renderInforme();
+  refrescarTodo();
 });
 
 function calcular(ind) {
@@ -52,18 +50,28 @@ function calcular(ind) {
 }
 
 function renderChips() {
-  const chips = [`<button class="chip ${vistaInforme === 'resumen' ? 'active' : ''}" data-chip="resumen">Resumen general</button>`]
-    .concat(delAnio().map((i) =>
-      `<button class="chip ${vistaInforme === 'detalle' && i.id === state.actual ? 'active' : ''}" data-chip="${i.id}">${esc(i.nombre)}</button>`));
-  $('#chips').innerHTML = chips.join('');
+  $('#chips').innerHTML = delAnio().map((i) => {
+    const c = calcular(i);
+    const e = c.total != null ? estado(c.total, i) : null;
+    return `<button class="chip ${i.id === state.actual ? 'active' : ''}" data-chip="${esc(i.id)}">
+      <i class="chip-dot ${e ? e.c : 'gray'}"></i><span class="chip-nom">${esc(i.nombre)}</span><small>${c.total != null ? fmt(c.total * 100, 0) + '%' : '—'}</small></button>`;
+  }).join('');
+  centrarActivo($('#chips'));
+}
+
+/** En una tira que se desliza de lado, deja a la vista el botón elegido (sin mover la página) */
+function centrarActivo(tira) {
+  const b = tira.querySelector('.active');
+  if (!b || tira.scrollWidth <= tira.clientWidth) return;
+  tira.scrollLeft = b.offsetLeft - tira.offsetLeft - (tira.clientWidth - b.offsetWidth) / 2;
 }
 
 $('#chips').addEventListener('click', (e) => {
   const b = e.target.closest('[data-chip]');
   if (!b) return;
-  if (b.dataset.chip === 'resumen') vistaInforme = 'resumen';
-  else { vistaInforme = 'detalle'; state.actual = b.dataset.chip; guardar(); }
-  renderInforme();
+  state.actual = b.dataset.chip;
+  guardar();
+  renderSeccion();
 });
 
 function corteAuto() {
@@ -82,19 +90,37 @@ function renderEncabezado() {
   $('#repCorte').textContent = [cfg.empresa ? 'Informe de cumplimiento de metas' : '', corte ? `Corte: ${corte}` : ''].filter(Boolean).join(' · ');
 }
 
+/** Inicio: resumen de todas las secciones */
 function renderInforme() {
   renderAnioSelect();
   renderEncabezado();
+  renderResumen();
+}
+
+/** Secciones: detalle de la sección elegida */
+function renderSeccion() {
+  renderAnioSelect();
+  renderEncabezado();
   renderChips();
-  $('#vistaResumen').style.display = vistaInforme === 'resumen' ? '' : 'none';
-  $('#vistaDetalle').style.display = vistaInforme === 'detalle' ? '' : 'none';
-  if (vistaInforme === 'resumen') renderResumen();
-  else renderDetalle();
+  renderDetalle();
+}
+
+/**
+ * Encabezado grande de la pantalla abierta.
+ * dato: { valor, etiqueta, c } con c = color del estado (green, amber, red, gray) o vacío
+ */
+function ponerHero(kicker, titulo, sub, dato) {
+  $('#heroKicker').textContent = kicker || '';
+  $('#heroTitulo').textContent = titulo || '';
+  $('#heroSub').textContent = sub || '';
+  $('#heroDato').innerHTML = dato
+    ? `<strong class="${dato.c ? 'hd-' + dato.c : ''}">${dato.valor}</strong><span>${esc(dato.etiqueta)}</span>${dato.barra != null ? `<i class="hd-barra"><b style="width:${Math.max(0, Math.min(100, dato.barra * 100)).toFixed(1)}%"></b></i>` : ''}`
+    : '';
 }
 
 function renderResumen() {
   const anios = anioActivo();
-  $('#resSub').textContent = `Año ${anios} · Cumplimiento acumulado a la fecha de cada sección`;
+  $('#resSub').textContent = 'Cumplimiento acumulado a la fecha de cada sección';
   const n = { green: 0, amber: 0, red: 0, gray: 0 };
   const calc = delAnio().map((ind) => ({ ind, c: calcular(ind) }));
   renderRanking(calc);
@@ -122,6 +148,10 @@ function renderResumen() {
   }).join('');
   pintarConteo('r', n);
   const corte = state.config.corte || corteAuto();
+  const total = calc.length;
+  ponerHero(state.config.empresa || 'Resumen', `Resumen ${anios}`,
+    `${corte ? 'Acumulado a ' + corte.toLowerCase() + ' · ' : ''}${total} ${plural(total, 'sección', 'secciones')}`,
+    { valor: `${n.green}<small>/${total}</small>`, etiqueta: 'en meta', c: n.green ? 'green' : 'red', barra: total ? n.green / total : 0 });
   $('#resFrase').innerHTML = fraseConclusion(
     calc.map(({ ind, c }) => ({ nombre: ind.nombre, v: c.total, ind })),
     corte ? `Acumulado a ${corte.toLowerCase()}` : `Año ${anios}`,
@@ -245,25 +275,13 @@ function renderSemaforo(calc) {
   $('#semaforo').innerHTML = head + `<tbody>${body}</tbody>`;
 }
 
-['#ranking', '#semaforo', '#tablaMes', '#gridMes'].forEach((sel) => $(sel).addEventListener('click', (e) => {
+['#resGrid', '#ranking', '#semaforo', '#tablaMes', '#gridMes'].forEach((sel) => $(sel).addEventListener('click', (e) => {
   const b = e.target.closest('[data-abrir]');
   if (!b) return;
   state.actual = b.dataset.abrir;
-  vistaInforme = 'detalle';
   guardar();
-  mostrar('informe');
+  mostrar('seccion');
 }));
-
-
-$('#resGrid').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-abrir]');
-  if (!b) return;
-  state.actual = b.dataset.abrir;
-  vistaInforme = 'detalle';
-  guardar();
-  renderInforme();
-  window.scrollTo(0, 0);
-});
 
 function renderDetalle() {
   const ind = actual();
@@ -281,6 +299,10 @@ function renderDetalle() {
   $('#kAnual').textContent = c.avance != null ? fmt(c.avance * 100, 1) + '%' : '—';
   $('#kMetaAnual').textContent = c.metaAnual ? 'Meta del año: ' + fmt(c.metaAnual) : '';
   $('#infFrase').innerHTML = fraseSeccion(ind, c);
+  const e = c.total != null ? estado(c.total, ind) : null;
+  ponerHero(`Sección · ${ind.anio}`, ind.nombre || 'Indicador',
+    e ? `${e.t}${ind.unidad ? ' · cifras en ' + ind.unidad : ''}` : 'Todavía sin datos de real',
+    { valor: c.total != null ? fmt(c.total * 100, 1) + '<small>%</small>' : '—', etiqueta: 'cumplimiento a la fecha', c: e ? e.c : 'gray', barra: c.total != null ? c.total : null });
 
   $('#kVar').textContent = fmtVar(c.vari);
   $('#kVar').className = clsVar(c.vari);

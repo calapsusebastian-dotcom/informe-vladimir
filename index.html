@@ -2,202 +2,99 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1f5fbf">
   <title>Tablero de cumplimiento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="styles.css">
   <!-- El tema se pone antes de dibujar la página, para que no se vea un destello blanco -->
   <script>try { if (localStorage.getItem('tablero-tema') === 'oscuro') document.documentElement.dataset.tema = 'oscuro'; } catch (e) {}</script>
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="brand">
-      <span id="topLogo" class="top-logo"></span>
-      <div>
-        <h1>Tablero de cumplimiento</h1>
-        <p><span id="topEmpresa"></span>Meta vs. real por sección, mes a mes</p>
+  <!-- ============ ENCABEZADO TIPO APP ============ -->
+  <header class="hero">
+    <div class="hero-in">
+      <div class="hero-top">
+        <div class="brand">
+          <span id="topLogo" class="top-logo"></span>
+          <div>
+            <h1>Tablero de cumplimiento</h1>
+            <p><span id="topEmpresa"></span>Meta vs. real por sección, mes a mes</p>
+          </div>
+        </div>
+
+        <nav class="app-nav" aria-label="Pantallas">
+          <button class="tab" data-view="informe">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Inicio</span>
+          </button>
+          <button class="tab" data-view="seccion">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Secciones</span>
+          </button>
+          <button class="tab" data-view="porMes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Por mes</span>
+          </button>
+          <button class="tab" data-view="captura">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Datos</span>
+          </button>
+        </nav>
+
+        <div class="hero-tools">
+          <span id="nubeEstado" class="nube-estado"></span>
+          <label id="anioBox" class="anio-box">Año <select id="selAnio" aria-label="Año del informe"></select></label>
+          <button id="btnPresentar" class="icon-btn" title="Modo presentación (pantalla completa)" aria-label="Modo presentación">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="btnTema" class="icon-btn" title="Modo oscuro" aria-label="Cambiar a modo oscuro">
+            <svg class="ico-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            <svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
       </div>
-    </div>
-    <div class="top-right">
-    <div class="nube-box">
-      <span id="nubeEstado" class="nube-estado"></span>
-    </div>
-    <label id="anioBox" class="anio-box" style="display:none">Año <select id="selAnio" aria-label="Año del informe"></select></label>
-    <nav class="tabs" aria-label="Secciones">
-      <button class="tab active" data-view="captura">Ingresar datos</button>
-      <button class="tab" data-view="informe">Ver informe</button>
-      <button class="tab" data-view="porMes">Por mes</button>
-    </nav>
-    <div class="top-tools">
-      <button id="btnPresentar" class="icon-btn" title="Modo presentación (pantalla completa)" aria-label="Modo presentación">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="btnTema" class="icon-btn" title="Modo oscuro" aria-label="Cambiar a modo oscuro">
-        <svg class="ico-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-        <svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-    </div>
+
+      <!-- Título de la pantalla abierta y su dato principal -->
+      <div class="hero-main">
+        <div class="hero-txt">
+          <p id="heroKicker" class="hero-kicker"></p>
+          <h2 id="heroTitulo" class="hero-titulo">Tablero de cumplimiento</h2>
+          <p id="heroSub" class="hero-sub"></p>
+        </div>
+        <div id="heroDato" class="hero-dato"></div>
+      </div>
     </div>
   </header>
 
   <!-- Barra flotante del modo presentación -->
   <div id="barPresentar" class="bar-presentar" role="toolbar" aria-label="Presentación">
-    <button data-view="informe">Informe</button>
+    <button data-view="informe">Inicio</button>
+    <button data-view="seccion">Secciones</button>
     <button data-view="porMes">Por mes</button>
     <button id="btnSalirPresentar" class="salir">Salir ✕</button>
   </div>
 
   <main>
-    <!-- ============ SECCIÓN 1: INGRESAR DATOS ============ -->
-    <section id="captura" class="view active">
-
-      <!-- Lo de todos los días: subir el Excel, elegir el indicador y llenar los meses -->
-      <div class="card highlight excel-bar">
-        <div class="excel-txt">
-          <h2>Cargar desde tu Excel</h2>
-          <p class="hint">Se leen todas las tablas con los meses (ENE a DIC) y una columna <b>Meta</b>; el real es la columna justo a su izquierda. Las celdas vacías no borran lo que ya hay.</p>
-        </div>
-        <label class="btn primary file-btn">Subir Excel
-          <input id="fileExcel" type="file" accept=".xlsx,.xls,.xlsm">
-        </label>
-        <p id="errExcel" class="error"></p>
+    <!-- Encabezado que solo sale al imprimir el informe -->
+    <div class="report-head print-only">
+      <span id="repLogo" class="rep-logo"></span>
+      <div>
+        <p id="repEmpresa" class="rep-empresa"></p>
+        <p id="repCorte" class="rep-corte"></p>
       </div>
+    </div>
 
-      <div class="card">
-        <div class="row between">
-          <h2>Indicador</h2>
-          <div class="row gap">
-            <select id="selIndicador" aria-label="Indicador seleccionado"></select>
-            <button id="btnNuevo" class="btn">+ Nuevo indicador</button>
-            <button id="btnNuevoAnio" class="btn">+ Nuevo año</button>
-            <button id="btnEliminar" class="btn danger">Eliminar</button>
-          </div>
-        </div>
-
-        <div class="grid-fields">
-          <label>Nombre del indicador
-            <input id="nombre" type="text" placeholder="Venta de combustible">
-          </label>
-          <label>Año
-            <input id="anio" type="number" min="2000" max="2100">
-          </label>
-          <label>Unidad
-            <input id="unidad" type="text" placeholder="Ej.: kg, sacos">
-          </label>
-          <label>Desde aquí es "En riesgo" (%)
-            <input id="lo" type="number" min="1" max="99" step="1">
-          </label>
-          <label>Desde aquí es "En meta" (%)
-            <input id="hi" type="number" min="1" max="100" step="1">
-          </label>
-        </div>
-        <p id="errRangos" class="error"></p>
-      </div>
-
-      <div class="card">
-        <div class="row between">
-          <h2>Meta y real por mes</h2>
-          <span id="hintGuardado" class="hint">Los cambios se guardan solos en este navegador.</span>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Mes</th><th>Meta</th><th>Real</th><th id="thAnt">Real año anterior</th><th>Cumplimiento</th></tr>
-            </thead>
-            <tbody id="tablaMeses"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Lo que se usa de vez en cuando: plegado; se recuerda cuáles dejaste abiertos -->
-      <details class="card plegable" id="plgPegar">
-        <summary><span class="plg-tit"><h2>Pegar desde Excel</h2><small>Copiar y pegar columnas de meta y real</small></span></summary>
-        <div class="plg-cuerpo">
-          <p class="hint">Copia en Excel las columnas <b>Mes, Meta y Real</b> y pégalas aquí. Si la primera columna trae el nombre del mes, cada fila va a su mes. Si no, se llenan en orden desde enero.</p>
-          <textarea id="pegar" rows="5" placeholder="Enero	1.000	850&#10;Febrero	1.000	910"></textarea>
-          <p id="errPegar" class="error"></p>
-          <div class="row gap">
-            <button id="btnAplicar" class="btn primary">Aplicar datos</button>
-            <button id="btnLimpiar" class="btn">Borrar meta y real</button>
-          </div>
-        </div>
-      </details>
-
-      <details class="card plegable" id="plgDatos">
-        <summary><span class="plg-tit"><h2>Datos del informe</h2><small>Empresa, logo, color y fecha de corte</small></span></summary>
-        <div class="plg-cuerpo">
-          <p class="hint">Aparecen en el encabezado del informe y al imprimir.</p>
-          <div class="grid-fields">
-            <label>Nombre de la empresa
-              <input id="cfgEmpresa" type="text" placeholder="Nombre de tu empresa">
-            </label>
-            <label>Fecha de corte
-              <input id="cfgCorte" type="text">
-            </label>
-            <label>Color principal
-              <input id="cfgColor" type="color" class="color-input">
-            </label>
-            <div class="logo-field">
-              <span class="lbl">Logo</span>
-              <div class="row gap">
-                <span id="cfgPrev" class="logo-prev"></span>
-                <label class="btn file-btn">Subir logo
-                  <input id="cfgLogo" type="file" accept="image/*">
-                </label>
-                <button id="cfgQuitarLogo" class="btn">Quitar</button>
-              </div>
-            </div>
-          </div>
-          <p id="errCfg" class="error"></p>
-        </div>
-      </details>
-
-      <details class="card plegable" id="plgRespaldo">
-        <summary><span class="plg-tit"><h2>Respaldo y copias guardadas</h2><small>Deshacer, restaurar una copia, descargar o cargar un respaldo</small></span></summary>
-        <div class="plg-cuerpo">
-          <p id="hintRespaldo" class="hint">Los datos viven solo en este navegador. Copia o descarga un respaldo para pasarlos a otro computador o para no perderlos.</p>
-          <div class="row gap" style="margin-bottom:12px">
-            <button id="btnDeshacer" class="btn" disabled>Nada para deshacer</button>
-            <button id="btnVersiones" class="btn">Ver copias guardadas</button>
-          </div>
-          <div id="listaVersiones"></div>
-          <div class="row gap">
-            <button id="btnCopiar" class="btn">Copiar respaldo</button>
-            <button id="btnExportar" class="btn">Descargar respaldo</button>
-            <label class="btn file-btn">Cargar archivo de respaldo
-              <input id="fileImportar" type="file" accept=".json,.txt,application/json,text/plain">
-            </label>
-          </div>
-          <textarea id="txtRespaldo" rows="3" style="margin-top:10px" placeholder="O pega aquí el texto de un respaldo copiado"></textarea>
-          <button id="btnCargarTexto" class="btn">Cargar respaldo pegado</button>
-          <p id="errImportar" class="error"></p>
-        </div>
-      </details>
-
-      
-<div class="row end">
-        <button class="btn primary" data-goto="informe">Ver informe →</button>
-      </div>
-    </section>
-
-    <!-- ============ SECCIÓN 2: INFORME ============ -->
+    <!-- ============ INICIO: RESUMEN DE TODAS LAS SECCIONES ============ -->
     <section id="informe" class="view">
-
-      <div class="report-head">
-        <span id="repLogo" class="rep-logo"></span>
-        <div>
-          <p id="repEmpresa" class="rep-empresa"></p>
-          <p id="repCorte" class="rep-corte"></p>
-        </div>
-      </div>
-
-      <div id="chips" class="chips no-print"></div>
-
       <div id="vistaResumen">
-        <div class="card">
+        <div class="card card-top">
           <div class="row between">
             <div>
-              <h2 class="report-title">Resumen general</h2>
+              <h2>¿Cómo vamos?</h2>
               <p id="resSub" class="muted"></p>
             </div>
             <button class="btn no-print" data-excel="anio">Exportar Excel</button>
@@ -211,9 +108,18 @@
           </div>
           <div id="rDist"></div>
         </div>
+
         <div class="card">
           <div class="row between">
-            <h2>Ranking de cumplimiento a la fecha</h2>
+            <h2>Cumplimiento por sección</h2>
+            <span class="hint" style="margin:0">Toca una sección para ver su detalle</span>
+          </div>
+          <div id="resGrid" class="months"></div>
+        </div>
+
+        <div class="card">
+          <div class="row between">
+            <h2>Ranking a la fecha</h2>
             <span class="hint" style="margin:0">La línea negra marca la meta (100 %)</span>
           </div>
           <div class="rank">
@@ -233,12 +139,13 @@
           </div>
           <div class="table-wrap"><table id="semaforo" class="heat"></table></div>
         </div>
+      </div>
+    </section>
 
-        <div class="card">
-          <h2>Cumplimiento por sección</h2>
-          <p class="hint">Toca una sección para ver su detalle mes a mes.</p>
-          <div id="resGrid" class="months"></div>
-        </div>
+    <!-- ============ SECCIONES: DETALLE DE UNA SECCIÓN ============ -->
+    <section id="seccion" class="view">
+      <div class="card card-top chips-card no-print">
+        <div id="chips" class="chips"></div>
       </div>
 
       <div id="vistaDetalle">
@@ -313,14 +220,14 @@
           <span><i class="dot" style="background:#639922"></i><span id="lg3"></span></span>
         </div>
       </div>
-
       </div>
 
       <div class="row end no-print">
-        <button class="btn" data-goto="captura">← Editar datos</button>
+        <button class="btn" data-goto="captura">Editar datos de esta sección</button>
       </div>
     </section>
-    <!-- ============ SECCIÓN 3: POR MES ============ -->
+
+    <!-- ============ POR MES: TODAS LAS ÁREAS EN UN MES ============ -->
     <section id="porMes" class="view">
       <div class="pm-head print-only">
         <span id="pmLogo" class="rep-logo"></span>
@@ -331,16 +238,14 @@
         </div>
       </div>
       <div id="vistaMes">
-        <div class="card">
+        <div class="card card-top">
+          <div id="mesPills" class="mes-pills no-print" role="group" aria-label="Mes"></div>
           <div class="row between">
             <div>
-              <h2 class="report-title">Todas las áreas por mes</h2>
+              <h2 class="report-title">Todas las áreas en el mes</h2>
               <p id="mesSub" class="muted"></p>
             </div>
             <div class="row gap no-print pm-controles">
-              <label style="margin:0">Mes
-                <select id="selMes" aria-label="Mes"></select>
-              </label>
               <button class="btn" data-excel="mes">Exportar Excel</button>
               <button id="btnPdfMes" class="btn primary">Exportar PDF</button>
             </div>
@@ -355,15 +260,149 @@
           <div id="mDist"></div>
         </div>
         <div class="card">
-          <h2>Cumplimiento del mes por área</h2>
-          <div class="table-wrap"><table id="tablaMes"></table></div>
-        </div>
-        <div class="card">
           <h2>Detalle por área</h2>
           <p class="hint">Toca un área para ver su detalle del año.</p>
           <div id="gridMes" class="months"></div>
         </div>
+        <div class="card">
+          <h2>Tabla del mes</h2>
+          <div class="table-wrap"><table id="tablaMes"></table></div>
+        </div>
         <p id="pmPie" class="pm-pie print-only"></p>
+      </div>
+    </section>
+
+    <!-- ============ DATOS: INGRESAR META Y REAL ============ -->
+    <section id="captura" class="view">
+
+      <!-- Lo de todos los días: subir el Excel, elegir el indicador y llenar los meses -->
+      <div class="card card-top highlight excel-bar">
+        <div class="excel-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="excel-txt">
+          <h2>Cargar desde tu Excel</h2>
+          <p class="hint">Se leen todas las tablas con los meses (ENE a DIC) y una columna <b>Meta</b>; el real es la columna justo a su izquierda. Las celdas vacías no borran lo que ya hay.</p>
+        </div>
+        <label class="btn primary file-btn">Subir Excel
+          <input id="fileExcel" type="file" accept=".xlsx,.xls,.xlsm">
+        </label>
+        <p id="errExcel" class="error"></p>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h2>Indicador</h2>
+          <div class="row gap">
+            <select id="selIndicador" aria-label="Indicador seleccionado"></select>
+            <button id="btnNuevo" class="btn">+ Nuevo indicador</button>
+            <button id="btnNuevoAnio" class="btn">+ Nuevo año</button>
+            <button id="btnEliminar" class="btn danger">Eliminar</button>
+          </div>
+        </div>
+
+        <div class="grid-fields">
+          <label>Nombre del indicador
+            <input id="nombre" type="text" placeholder="Venta de combustible">
+          </label>
+          <label>Año
+            <input id="anio" type="number" min="2000" max="2100">
+          </label>
+          <label>Unidad
+            <input id="unidad" type="text" placeholder="Ej.: kg, sacos">
+          </label>
+          <label>Desde aquí es "En riesgo" (%)
+            <input id="lo" type="number" min="1" max="99" step="1">
+          </label>
+          <label>Desde aquí es "En meta" (%)
+            <input id="hi" type="number" min="1" max="100" step="1">
+          </label>
+        </div>
+        <p id="errRangos" class="error"></p>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h2>Meta y real por mes</h2>
+          <span id="hintGuardado" class="hint">Los cambios se guardan solos en este navegador.</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Mes</th><th>Meta</th><th>Real</th><th id="thAnt">Real año anterior</th><th>Cumplimiento</th></tr>
+            </thead>
+            <tbody id="tablaMeses"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Lo que se usa de vez en cuando: plegado; se recuerda cuáles dejaste abiertos -->
+      <details class="card plegable" id="plgPegar">
+        <summary><span class="plg-tit"><h2>Pegar desde Excel</h2><small>Copiar y pegar columnas de meta y real</small></span></summary>
+        <div class="plg-cuerpo">
+          <p class="hint">Copia en Excel las columnas <b>Mes, Meta y Real</b> y pégalas aquí. Si la primera columna trae el nombre del mes, cada fila va a su mes. Si no, se llenan en orden desde enero.</p>
+          <textarea id="pegar" rows="5" placeholder="Enero	1.000	850&#10;Febrero	1.000	910"></textarea>
+          <p id="errPegar" class="error"></p>
+          <div class="row gap">
+            <button id="btnAplicar" class="btn primary">Aplicar datos</button>
+            <button id="btnLimpiar" class="btn">Borrar meta y real</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="card plegable" id="plgDatos">
+        <summary><span class="plg-tit"><h2>Datos del informe</h2><small>Empresa, logo, color y fecha de corte</small></span></summary>
+        <div class="plg-cuerpo">
+          <p class="hint">Aparecen en el encabezado del tablero y al imprimir. El color pinta el encabezado.</p>
+          <div class="grid-fields">
+            <label>Nombre de la empresa
+              <input id="cfgEmpresa" type="text" placeholder="Nombre de tu empresa">
+            </label>
+            <label>Fecha de corte
+              <input id="cfgCorte" type="text">
+            </label>
+            <label>Color principal
+              <input id="cfgColor" type="color" class="color-input">
+            </label>
+            <div class="logo-field">
+              <span class="lbl">Logo</span>
+              <div class="row gap">
+                <span id="cfgPrev" class="logo-prev"></span>
+                <label class="btn file-btn">Subir logo
+                  <input id="cfgLogo" type="file" accept="image/*">
+                </label>
+                <button id="cfgQuitarLogo" class="btn">Quitar</button>
+              </div>
+            </div>
+          </div>
+          <p id="errCfg" class="error"></p>
+        </div>
+      </details>
+
+      <details class="card plegable" id="plgRespaldo">
+        <summary><span class="plg-tit"><h2>Respaldo y copias guardadas</h2><small>Deshacer, restaurar una copia, descargar o cargar un respaldo</small></span></summary>
+        <div class="plg-cuerpo">
+          <p id="hintRespaldo" class="hint">Los datos viven solo en este navegador. Copia o descarga un respaldo para pasarlos a otro computador o para no perderlos.</p>
+          <div class="row gap" style="margin-bottom:12px">
+            <button id="btnDeshacer" class="btn" disabled>Nada para deshacer</button>
+            <button id="btnVersiones" class="btn">Ver copias guardadas</button>
+          </div>
+          <div id="listaVersiones"></div>
+          <div class="row gap">
+            <button id="btnCopiar" class="btn">Copiar respaldo</button>
+            <button id="btnExportar" class="btn">Descargar respaldo</button>
+            <label class="btn file-btn">Cargar archivo de respaldo
+              <input id="fileImportar" type="file" accept=".json,.txt,application/json,text/plain">
+            </label>
+          </div>
+          <textarea id="txtRespaldo" rows="3" style="margin-top:10px" placeholder="O pega aquí el texto de un respaldo copiado"></textarea>
+          <button id="btnCargarTexto" class="btn">Cargar respaldo pegado</button>
+          <p id="errImportar" class="error"></p>
+        </div>
+      </details>
+
+      <div class="row end">
+        <button class="btn primary" data-goto="informe">Ver el tablero →</button>
       </div>
     </section>
   </main>

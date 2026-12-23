@@ -200,6 +200,7 @@ function renderDeshacer() {
 function refrescarTodo() {
   renderConfig();
   if ($('#informe').classList.contains('active')) renderInforme();
+  else if ($('#seccion').classList.contains('active')) renderSeccion();
   else if ($('#porMes').classList.contains('active')) renderMes();
   else renderCaptura();
   renderDeshacer();

@@ -15,10 +15,10 @@ Por dentro entra sola como **usuario anónimo**, para que la base de datos no qu
 | `firebase-config.js` | Datos de tu proyecto (ya está lleno con **datos-vladimir**) |
 | `js/base.js` | Utilidades, lectura de números, guardado y deshacer |
 | `js/graficos.js` | Los gráficos (velocímetros, barras, acumulado) |
-| `js/captura.js` | Sección *Ingresar datos* y respaldos |
+| `js/captura.js` | Pantalla *Datos* (ingresar meta y real) y respaldos |
 | `js/excel.js` | Importar y exportar Excel |
-| `js/informe.js` | Sección *Ver informe* |
-| `js/por-mes.js` | Sección *Por mes* |
+| `js/informe.js` | Pantallas *Inicio* (resumen) y *Secciones* (detalle) |
+| `js/por-mes.js` | Pantalla *Por mes* |
 | `js/inicio.js` | Navegación, logo y colores; arranca la página |
 | `js/nube.js` | Guardado en Firebase |
 | `tests/` | Pruebas automáticas (no se publican) |
@@ -33,17 +33,26 @@ Revisan la lectura de números (`1.500`, `1,5`, `-1.234,5`…), la lectura del E
 
 ## Modo presentación y modo oscuro
 Arriba a la derecha hay dos botones:
-- **⛶ Presentación:** pantalla completa, letra más grande y sin botones de edición, para mostrar el tablero en una reunión. Abajo queda una barra para pasar entre *Informe* y *Por mes*. Se sale con **Esc** o con *Salir*.
+- **⛶ Presentación:** pantalla completa, letra más grande y sin botones de edición, para mostrar el tablero en una reunión. Abajo queda una barra para pasar entre *Inicio*, *Secciones* y *Por mes*. Se sale con **Esc** o con *Salir*.
 - **☾ Modo oscuro:** se recuerda en cada navegador. Al imprimir o exportar a PDF siempre sale en claro.
+
+## Pantallas
+El tablero se maneja como una app, con cuatro pantallas (arriba en el computador, abajo en el celular):
+- **Inicio:** cómo van todas las secciones: frase de conclusión, conteo, velocímetros, ranking y semáforo.
+- **Secciones:** el detalle de una sección; se cambia con la tira de secciones de arriba (cada una muestra su color y su %).
+- **Por mes:** todas las áreas en un mes; los 12 meses son botones (los que aún no tienen real se ven más claros).
+- **Datos:** subir el Excel y escribir meta y real.
+
+El encabezado usa el color de la empresa (se cambia en *Datos → Datos del informe*) y muestra el dato principal de la pantalla. La página abre en la última pantalla que usaste.
 
 ## Lectura rápida
 - **Conclusión:** arriba del Resumen, de cada sección y de *Por mes* hay una frase que se escribe sola con los datos (cuántas secciones están en meta, cuánto falta, mejor y peor).
 - **Ficha al pasar o tocar:** en las gráficas, el semáforo y las celdas con detalle, al pasar el mouse (o tocar en el celular) aparece una ficha con meta, real, diferencia y cumplimiento de ese mes.
 - **Celular:** las gráficas mes a mes se deslizan de lado para ver los 12 meses sin que se amontonen.
-- **Ingresar datos:** *Pegar desde Excel*, *Datos del informe* y *Respaldo* están plegados; se abren con un clic y cada navegador recuerda cuáles dejaste abiertos.
+- **Datos:** *Pegar desde Excel*, *Datos del informe* y *Respaldo* están plegados; se abren con un clic y cada navegador recuerda cuáles dejaste abiertos.
 
 ## Exportar a Excel
-En *Ver informe* y en *Por mes* está el botón **Exportar Excel**. Descarga un archivo con 4 hojas del año que estás viendo:
+En *Inicio*, *Secciones* y *Por mes* está el botón **Exportar Excel**. Descarga un archivo con 4 hojas del año que estás viendo:
 *Resumen*, *el mes elegido*, *Semáforo* y *Mes a mes* (una fila por sección y mes, con filtros, lista para tablas dinámicas).
 
 ## Paso 1. Activar el acceso anónimo

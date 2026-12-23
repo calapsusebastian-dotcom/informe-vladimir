@@ -17,8 +17,11 @@ function ultimoMesConDato() {
 function renderMes() {
   renderAnioSelect();
   if (mesSel == null) mesSel = ultimoMesConDato();
-  $('#selMes').innerHTML = MESES.map((m, i) => `<option value="${i}">${m}</option>`).join('');
-  $('#selMes').value = mesSel;
+  // Los 12 meses como botones; los que no tienen real se ven atenuados
+  const conReal = MESES.map((_, i) => delAnio().some((ind) => ind.meses[i].real !== '' && !isNaN(num(ind.meses[i].real)) && num(ind.meses[i].meta) > 0));
+  $('#mesPills').innerHTML = ABR.map((m, i) =>
+    `<button class="mes-pill ${i === mesSel ? 'active' : ''} ${conReal[i] ? '' : 'vacio'}" data-mes="${i}" aria-pressed="${i === mesSel}" title="${MESES[i]}">${m}</button>`).join('');
+  centrarActivo($('#mesPills'));
 
   const anios = anioActivo();
   $('#mesSub').textContent = `${MESES[mesSel]} ${anios} · Meta vs. real de cada área`;
@@ -46,6 +49,10 @@ function renderMes() {
     return { ind, d, e, p, ds: cc.datos };
   });
   pintarConteo('m', n);
+  const total = filas.length;
+  ponerHero(`Por mes · ${anios}`, `${MESES[mesSel]} ${anios}`,
+    `Todas las áreas · ${n.gray ? n.gray + ' sin real aún' : 'todas con real'}`,
+    { valor: `${n.green}<small>/${total}</small>`, etiqueta: 'áreas en meta', c: n.green ? 'green' : 'red', barra: total ? n.green / total : 0 });
   $('#mesFrase').innerHTML = fraseConclusion(
     filas.map(({ ind, d }) => ({ nombre: ind.nombre, v: d.ok ? d.v : null, ind })),
     `${MESES[mesSel]} ${anios}`, ['área', 'áreas'], ['aún no tiene real', 'aún no tienen real']);
@@ -99,4 +106,9 @@ $('#btnPdfMes').addEventListener('click', () => {
   toast('En la ventana de impresión elige "Guardar como PDF" como destino.');
 });
 
-$('#selMes').addEventListener('change', (e) => { mesSel = +e.target.value; renderMes(); });
+$('#mesPills').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mes]');
+  if (!b) return;
+  mesSel = +b.dataset.mes;
+  renderMes();
+});

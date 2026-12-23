@@ -2,12 +2,22 @@
    Inicio: navegación, identidad (logo, color) y animaciones.
    Se carga al final, cuando todo lo demás ya está definido.
    ========================================================= */
+const VISTAS = ['informe', 'seccion', 'porMes', 'captura'];
+
 function mostrar(vista) {
+  if (!VISTAS.includes(vista)) vista = 'informe';
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === vista));
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === vista));
+  document.querySelectorAll('.app-nav .tab').forEach((t) => {
+    t.classList.toggle('active', t.dataset.view === vista);
+    if (t.dataset.view === vista) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+  });
+  document.body.dataset.vista = vista;
   if (vista === 'informe') renderInforme();
+  if (vista === 'seccion') renderSeccion();
   if (vista === 'porMes') renderMes();
+  if (vista === 'captura') ponerHero('Datos', 'Ingresar datos', 'Sube tu Excel o escribe la meta y el real de cada mes', null);
   $('#anioBox').style.display = vista === 'captura' ? 'none' : '';
+  try { localStorage.setItem('tablero-vista', vista); } catch (e) { /* sin almacenamiento */ }
   document.querySelectorAll('#barPresentar [data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === vista));
   window.scrollTo(0, 0);
 }
@@ -125,6 +135,8 @@ document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('clic
 function aplicarMarca() {
   const cfg = state.config;
   document.documentElement.style.setProperty('--accent', cfg.color || '#1f5fbf');
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.content = cfg.color || '#1f5fbf';
   $('#topLogo').innerHTML = cfg.logo ? `<img src="${cfg.logo}" alt="">` : '';
   $('#topEmpresa').textContent = cfg.empresa ? cfg.empresa + ' · ' : '';
   $('#cfgPrev').innerHTML = cfg.logo ? `<img src="${cfg.logo}" alt="Logo cargado">` : '<span class="muted">Sin logo</span>';
@@ -198,7 +210,8 @@ $('#cfgQuitarLogo').addEventListener('click', () => { state.config.logo = ''; gu
   vigilar(document.body);
 })();
 
-/* Inicio */
+/* Inicio: abre en la última pantalla que se usó (la primera vez, en Inicio) */
 renderConfig();
 renderCaptura();
 renderDeshacer();
+mostrar((() => { try { return localStorage.getItem('tablero-vista'); } catch (e) { return null; } })() || 'informe');
