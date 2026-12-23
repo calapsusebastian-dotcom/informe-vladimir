@@ -236,28 +236,6 @@ function spark(ds, ind, sel) {
   return s + '</svg>';
 }
 
-/* ---------- Tarjeta compacta de cumplimiento ---------- */
-
-const ESCALA_TC = 1.5; // las barras de todas las tarjetas van de 0 % a 150 %, para poder compararlas
-
-/**
- * Tarjeta con el cumplimiento en grande, una barra con la marca de la meta y algunos datos.
- *  titulo · v (0.85 = 85 %, null = sin dato) · ind (para los rangos) · unidad
- *  datos: [[etiqueta, valor, clase]] · abrir: id del indicador (la tarjeta se vuelve botón)
- *  vacio: texto cuando no hay dato
- */
-function tarjeta({ titulo, v, ind, unidad, datos = [], abrir, vacio = 'Sin datos' }) {
-  const e = v != null ? estado(v, ind) : null;
-  const tag = abrir ? 'button' : 'div';
-  const ancho = v != null ? Math.min(v, ESCALA_TC) / ESCALA_TC * 100 : 0;
-  return `<${tag} class="tc ${e ? e.c : 'gray'}"${abrir ? ` data-abrir="${esc(abrir)}"` : ''}>
-    <span class="tc-head"><strong>${esc(titulo)}</strong>${e ? `<span class="pill ${e.c}">${e.t}</span>` : `<span class="pill gray">${esc(vacio)}</span>`}</span>
-    <span class="tc-val">${v != null ? `<b>${fmt(v * 100, 1)}%</b>` : '<b class="nd">—</b>'}${unidad ? `<small>${esc(unidad)}</small>` : ''}</span>
-    <span class="tc-bar" title="La marca negra es la meta (100 %)"><span class="tc-fill" style="width:${ancho.toFixed(1)}%"></span><i style="left:${(100 / ESCALA_TC).toFixed(2)}%"></i>${v > ESCALA_TC ? '<em>+</em>' : ''}</span>
-    <span class="tc-datos">${datos.map(([l, val, cls]) => `<span><small>${esc(l)}</small><b class="${cls || ''}">${val}</b></span>`).join('')}</span>
-  </${tag}>`;
-}
-
 /** Barra apilada con cuántas secciones están en meta, en riesgo, bajo la meta y sin datos */
 function distribucion(n) {
   const total = n.green + n.amber + n.red + n.gray;

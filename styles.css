@@ -602,39 +602,6 @@ body.auth-pending main, body.auth-pending .tabs { display: none; }
 .dist-green { background: var(--green); } .dist-amber { background: var(--amber); }
 .dist-red { background: var(--red); }     .dist-gray { background: #c9ced6; }
 
-/* ---------- Tarjeta compacta (reemplaza a los velocímetros repetidos) ---------- */
-#resGrid, #gridMes { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-#meses { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); }
-.tc {
-  display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left;
-  font: inherit; color: var(--text); background: var(--surface-2);
-  border: 1px solid transparent; border-radius: 12px; padding: 13px 15px;
-  position: relative; overflow: hidden;
-}
-.tc::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #c9ced6; }
-.tc.green::before { background: var(--green); } .tc.amber::before { background: var(--amber); } .tc.red::before { background: var(--red); }
-button.tc { cursor: pointer; transition: background .15s, box-shadow .15s, transform .15s, border-color .15s; }
-button.tc:hover { background: var(--card); border-color: var(--border); box-shadow: 0 8px 18px -10px rgba(20,30,50,.3); transform: translateY(-1px); }
-.tc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.tc-head strong { font-size: 14px; line-height: 1.3; font-weight: 600; }
-.tc-head .pill { flex: none; font-size: 11px; padding: 2px 8px; }
-.tc-val { display: flex; align-items: baseline; gap: 8px; }
-.tc-val b { font-size: 26px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.tc.green .tc-val b { color: var(--green-tx); } .tc.amber .tc-val b { color: var(--amber-tx); } .tc.red .tc-val b { color: var(--red-tx); }
-.tc-val b.nd { color: #b4b9c2; }
-.tc-val small { font-size: 12px; color: var(--muted); }
-.tc-bar { position: relative; height: 8px; border-radius: 5px; background: var(--track); }
-.tc-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: #c9ced6; transform-origin: left; animation: grow-x 1.2s cubic-bezier(.22,.8,.3,1) both; }
-.tc.green .tc-fill { background: var(--green); } .tc.amber .tc-fill { background: var(--amber); } .tc.red .tc-fill { background: var(--red); }
-.tc-bar i { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--text); }
-.tc-bar em { position: absolute; right: -2px; top: -7px; font-style: normal; font-size: 11px; font-weight: 800; color: var(--green-tx); }
-.tc-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 13px; border-top: 1px solid var(--border); padding-top: 8px; }
-.tc-datos small { display: block; font-size: 11px; color: var(--muted); }
-.tc-datos b { font-weight: 600; font-variant-numeric: tabular-nums; }
-#meses .tc-val b { font-size: 22px; }
-.esperar .tc-fill { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .tc-fill { animation: none; } }
-
 /* ---------- Secciones (chips): en escritorio se acomodan en varias líneas ---------- */
 @media (min-width: 761px) {
   .chips { flex-wrap: wrap; overflow: visible; padding-bottom: 4px; }
@@ -716,11 +683,7 @@ body.presentar .bar-presentar:hover, body.presentar .bar-presentar:focus-within 
 /* ---------- Impresión ---------- */
 @media print {
   .top-tools, .bar-presentar { display: none !important; }
-  .tc, .tc *, .dist, .dist *, .conteo .kpi::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .tc { break-inside: avoid; border: 1px solid var(--border); }
-  .tc-fill { animation: none !important; }
-  #resGrid, #gridMes { grid-template-columns: repeat(3, 1fr); }
-  #meses { grid-template-columns: repeat(4, 1fr); }
+  .dist, .dist *, .conteo .kpi::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* =========================================================
@@ -749,11 +712,8 @@ body.presentar .bar-presentar:hover, body.presentar .bar-presentar:focus-within 
   [data-tema="oscuro"] .ico.gray { background: #3a434f; box-shadow: 0 0 0 4px #262e39; }
   [data-tema="oscuro"] .cum-tick { background: var(--text); }
   [data-tema="oscuro"] .chip:hover { border-color: #3a434f; }
-  [data-tema="oscuro"] button.tc:hover { background: #222a35; }
   [data-tema="oscuro"] .pill.gray { background: #262e39; }
-  [data-tema="oscuro"] .tc::before, [data-tema="oscuro"] .dist-gray, [data-tema="oscuro"] .tc-fill { background-color: #4a5361; }
-  [data-tema="oscuro"] .tc.green .tc-fill { background: var(--green); } [data-tema="oscuro"] .tc.amber .tc-fill { background: var(--amber); } [data-tema="oscuro"] .tc.red .tc-fill { background: var(--red); }
-  [data-tema="oscuro"] .tc.green::before { background: var(--green); } [data-tema="oscuro"] .tc.amber::before { background: var(--amber); } [data-tema="oscuro"] .tc.red::before { background: var(--red); }
+  [data-tema="oscuro"] .dist-gray { background-color: #4a5361; }
   [data-tema="oscuro"] .top-logo img, [data-tema="oscuro"] .rep-logo img, [data-tema="oscuro"] .logo-prev img { background: #fff; padding: 3px 6px; border-radius: 6px; }
   [data-tema="oscuro"] .topbar { box-shadow: 0 1px 0 var(--border), 0 4px 14px rgba(0,0,0,.25); }
 

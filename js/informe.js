@@ -100,16 +100,25 @@ function renderResumen() {
   renderRanking(calc);
   renderSemaforo(calc);
   $('#resGrid').innerHTML = calc.map(({ ind, c }) => {
-    n[c.total != null ? estado(c.total, ind).c : 'gray']++;
-    return tarjeta({
-      titulo: ind.nombre, v: c.total, ind, unidad: ind.unidad, abrir: ind.id,
-      datos: [
-        ['Real a la fecha', c.conDato ? fmt(c.tr) : '—'],
-        ['Meta a la fecha', c.conDato ? fmt(c.tm) : '—'],
-        ['Avance del año', c.avance != null ? fmt(c.avance * 100, 1) + '%' : '—'],
-        [`vs. ${ind.anio - 1}`, fmtVar(c.vari), clsVar(c.vari)],
-      ],
-    });
+    const e = c.total != null ? estado(c.total, ind) : null;
+    n[e ? e.c : 'gray']++;
+    const pill = e ? `<span class="pill ${e.c}">${e.t}</span>` : '<span class="pill gray">Sin datos</span>';
+    return `
+      <button class="month res-card" data-abrir="${esc(ind.id)}">
+        <div class="month-head"><strong>${esc(ind.nombre)}</strong></div>
+        <div class="res-meta">${pill}<span>${ind.unidad ? esc(ind.unidad) : ''}</span></div>
+        ${gauge(c.total, ind)}
+        <div class="month-foot">
+          <span>Real: ${c.conDato ? fmt(c.tr) : '—'}</span>
+          <span>Meta a la fecha: ${c.conDato ? fmt(c.tm) : '—'}</span>
+        </div>
+        <div class="month-foot" style="border-top:0;padding-top:2px">
+          <span>Avance meta anual</span><strong style="color:var(--text)">${c.avance != null ? fmt(c.avance * 100, 1) + '%' : '—'}</strong>
+        </div>
+        <div class="month-foot" style="border-top:0;padding-top:0">
+          <span>vs. ${ind.anio - 1} (mismos meses)</span><strong class="${clsVar(c.vari)}">${fmtVar(c.vari)}</strong>
+        </div>
+      </button>`;
   }).join('');
   pintarConteo('r', n);
 }
@@ -219,13 +228,19 @@ function renderDetalle() {
   $('#barras').innerHTML = barras(c.datos, ind);
   $('#acum').innerHTML = acumulado(c.datos, ind);
 
-  $('#meses').innerHTML = c.datos.map((d, i) => tarjeta({
-    titulo: MESES[i], v: d.v, ind, vacio: 'Pendiente',
-    datos: [
-      ['Meta', d.m > 0 ? fmt(d.m) : '—'],
-      ['Real', !isNaN(d.r) ? fmt(d.r) : '—'],
-    ],
-  })).join('');
+  $('#meses').innerHTML = c.datos.map((d, i) => {
+    const e = d.ok ? estado(d.v, ind) : null;
+    const pill = e ? `<span class="pill ${e.c}">${e.t}</span>` : '<span class="pill gray">Pendiente</span>';
+    return `
+      <div class="month">
+        <div class="month-head"><strong>${MESES[i]}</strong>${pill}</div>
+        ${gauge(d.v, ind)}
+        <div class="month-foot">
+          <span>Meta: ${d.m > 0 ? fmt(d.m) : '—'}</span>
+          <span>Real: ${!isNaN(d.r) ? fmt(d.r) : '—'}</span>
+        </div>
+      </div>`;
+  }).join('');
 
   $('#lg1').textContent = `Bajo la meta: menos de ${fmt(ind.lo)} %`;
   $('#lg2').textContent = `En riesgo: ${fmt(ind.lo)} a ${fmt(ind.hi)} %`;
