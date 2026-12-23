@@ -65,7 +65,8 @@ function actualizarFilas() {
       td.innerHTML = '<span class="txt-red" style="font-size:13px">Revisa el número</span>';
     } else if (m > 0 && r >= 0) {
       const v = r / m, e = estado(v, ind);
-      td.innerHTML = `<span class="pill ${e.c}">${fmt(v * 100, 1)}% · ${e.t}</span>`;
+      td.innerHTML = `<span class="pill ${e.c}">${fmt(v * 100, 1)}% · ${e.t}</span>
+        <span class="cap-barra" title="${fmt(v * 100, 1)} % de la meta"><b style="width:${Math.min(100, v / 1.2 * 100).toFixed(1)}%;background:${COL[e.c]}"></b><i style="left:${(100 / 1.2).toFixed(1)}%"></i></span>`;
     } else {
       td.innerHTML = '<span class="muted">—</span>';
     }
@@ -124,7 +125,11 @@ $('#btnNuevo').addEventListener('click', () => {
   toast('Indicador creado. Ponle nombre y llena sus meses.');
 });
 
-$('#btnEliminar').addEventListener('click', (ev) => confirmar(ev.currentTarget, '¿Seguro? Clic otra vez', () => {
+$('#btnEliminar').addEventListener('click', (ev) => confirmar(ev.currentTarget, {
+  titulo: `¿Eliminar "${actual().nombre} ${actual().anio}"?`,
+  texto: 'Se borra la sección con sus 12 meses. Podrás deshacerlo justo después.',
+  ok: 'Sí, eliminar', peligro: true,
+}, () => {
   const ind = actual();
   puntoDeshacer(`eliminar "${ind.nombre} ${ind.anio}"`, true);
   state.indicadores = state.indicadores.filter((i) => i.id !== ind.id);
@@ -137,7 +142,11 @@ $('#btnEliminar').addEventListener('click', (ev) => confirmar(ev.currentTarget, 
 
 $('#btnNuevoAnio').addEventListener('click', (ev) => {
   const sig = Number(listaAnios().slice(-1)[0]) + 1;
-  confirmar(ev.currentTarget, `¿Crear ${sig} con todas las áreas? Clic otra vez`, () => {
+  confirmar(ev.currentTarget, {
+    titulo: `¿Crear el año ${sig}?`,
+    texto: `Se crea una copia de cada área de ${sig - 1} con la misma meta y sin real, lista para llenar.`,
+    ok: `Crear ${sig}`,
+  }, () => {
     const base = state.indicadores.filter((i) => Number(i.anio) === sig - 1);
     puntoDeshacer(`crear el año ${sig}`);
     let creados = 0;
@@ -195,7 +204,11 @@ $('#btnAplicar').addEventListener('click', () => {
 });
 $('#pegar').addEventListener('input', () => { $('#errPegar').textContent = ''; });
 
-$('#btnLimpiar').addEventListener('click', (ev) => confirmar(ev.currentTarget, '¿Borrar los 12 meses? Clic otra vez', () => {
+$('#btnLimpiar').addEventListener('click', (ev) => confirmar(ev.currentTarget, {
+  titulo: `¿Borrar la meta y el real de "${actual().nombre}"?`,
+  texto: 'Se vacían los 12 meses de esta sección. Podrás deshacerlo justo después.',
+  ok: 'Sí, borrar', peligro: true,
+}, () => {
   puntoDeshacer(`borrar los meses de "${actual().nombre}"`, true);
   actual().meses = Array.from({ length: 12 }, () => ({ meta: '', real: '', ant: '' }));
   guardar();
@@ -221,7 +234,7 @@ $('#btnCopiar').addEventListener('click', async () => {
   } catch {
     $('#txtRespaldo').value = JSON.stringify(state);
     $('#txtRespaldo').select();
-    toast('Copia el texto del recuadro y guárdalo.');
+    toast('Copia el texto del recuadro y guárdalo.', null, 'info');
   }
 });
 
@@ -276,7 +289,11 @@ $('#listaVersiones').addEventListener('click', (ev) => {
   if (!b) return;
   const x = versiones[+b.dataset.version];
   if (!x) return;
-  confirmar(b, '¿Seguro? Clic otra vez', () => {
+  confirmar(b, {
+    titulo: '¿Restaurar esta copia?',
+    texto: `Los datos vuelven a como estaban el ${fechaHora(x.ms)}. Lo de ahora queda guardado para deshacer.`,
+    ok: 'Restaurar',
+  }, () => {
     puntoDeshacer(`restaurar la copia del ${fechaHora(x.ms)}`, true);
     const actualId = state.actual;
     state = { indicadores: JSON.parse(JSON.stringify(x.indicadores)), config: Object.assign({}, CONFIG_BASE, x.config || {}), actual: actualId };

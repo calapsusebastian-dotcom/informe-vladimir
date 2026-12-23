@@ -53,7 +53,12 @@ function renderMes() {
   ponerHero(`Por mes · ${anios}`, `${MESES[mesSel]} ${anios}`,
     `Todas las áreas · ${n.gray ? n.gray + ' sin real aún' : 'todas con real'}`,
     { valor: `${n.green}<small>/${total}</small>`, etiqueta: 'áreas en meta', c: n.green ? 'green' : 'red', barra: total ? n.green / total : 0 });
-  $('#mesFrase').innerHTML = fraseConclusion(
+  const u = ultimoMesConDato();
+  if (filas.every(({ d }) => !d.ok)) {
+    $('#mesFrase').innerHTML = vacio(`${MESES[mesSel]} ${anios} aún no tiene real`,
+      'Cuando se cargue el real de este mes, aquí verás cómo cerró cada área.',
+      u !== mesSel && filas.some(({ ds }) => ds[u].ok) ? `Ver ${MESES[u].toLowerCase()}, el último mes con datos` : '', `data-mes="${u}"`);
+  } else $('#mesFrase').innerHTML = fraseConclusion(
     filas.map(({ ind, d }) => ({ nombre: ind.nombre, v: d.ok ? d.v : null, ind })),
     `${MESES[mesSel]} ${anios}`, ['área', 'áreas'], ['aún no tiene real', 'aún no tienen real']);
 
@@ -103,12 +108,12 @@ $('#btnPdfMes').addEventListener('click', () => {
   const restaurar = () => { document.title = titulo; window.removeEventListener('afterprint', restaurar); };
   window.addEventListener('afterprint', restaurar);
   try { window.print(); } catch (e) { restaurar(); }
-  toast('En la ventana de impresión elige "Guardar como PDF" como destino.');
+  toast('En la ventana de impresión elige "Guardar como PDF" como destino.', null, 'info');
 });
 
-$('#mesPills').addEventListener('click', (e) => {
+['#mesPills', '#mesFrase'].forEach((sel) => $(sel).addEventListener('click', (e) => {
   const b = e.target.closest('[data-mes]');
   if (!b) return;
   mesSel = +b.dataset.mes;
   renderMes();
-});
+}));

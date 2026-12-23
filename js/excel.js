@@ -126,6 +126,7 @@ function importarExcel(file) {
         return;
       }
       puntoDeshacer(`subir el Excel "${file.name}"`, true);
+      const antes = new Map(state.indicadores.map((i) => [i.id, JSON.stringify(i.meses)]));
       state.indicadores = state.indicadores.filter((i) => !/\(ejemplo\)$/.test(i.nombre));
       const { nuevos, actualizados } = combinarTablas(state.indicadores, tablas);
       if (!state.indicadores.some((i) => i.id === state.actual)) state.actual = state.indicadores[0].id;
@@ -133,12 +134,64 @@ function importarExcel(file) {
       guardar();
       renderCaptura();
       toast(`Excel cargado: ${actualizados} actualizados, ${nuevos} nuevos`, accionDeshacer);
+      pintarResumenExcel(file.name, antes);
     } catch (e) {
       err.textContent = 'No pude leer ese archivo. Asegúrate de que sea un Excel (.xlsx o .xls).';
     }
   };
   reader.readAsArrayBuffer(file);
 }
+
+/** Después de subir el Excel: qué secciones cambiaron y cuántos meses */
+function pintarResumenExcel(archivo, antes) {
+  let meses = 0;
+  const filas = state.indicadores.map((ind) => {
+    if (!antes.has(ind.id)) return { ind, nuevo: true, n: ind.meses.filter((x) => x.meta !== '' || x.real !== '').length };
+    const viejos = JSON.parse(antes.get(ind.id));
+    const n = ind.meses.filter((x, i) => ['meta', 'real', 'ant'].some((k) => String(x[k]) !== String(viejos[i][k]))).length;
+    return { ind, nuevo: false, n };
+  }).filter((f) => f.nuevo || f.n);
+  filas.forEach((f) => { meses += f.n; });
+  const items = filas.map((f) => `<li><span class="re-nom">${esc(f.ind.nombre)} <small>${esc(f.ind.anio)}</small></span>
+    <span class="re-tag ${f.nuevo ? 'nuevo' : ''}">${f.nuevo ? 'Nueva' : f.n + (f.n === 1 ? ' mes' : ' meses')}</span></li>`).join('');
+  $('#resumenExcel').innerHTML = `<div class="re-cab">
+      <svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS_AVISO.ok}</svg>
+      <div><strong>${esc(archivo)}</strong><span>${filas.length
+        ? `${filas.length} ${filas.length === 1 ? 'sección cambió' : 'secciones cambiaron'} · ${meses} ${meses === 1 ? 'mes' : 'meses'} con datos nuevos`
+        : 'Todo estaba igual: no hubo cambios'}</span></div>
+      <button class="btn small" data-re="deshacer">Deshacer</button><button class="icon-btn re-x" data-re="cerrar" aria-label="Cerrar resumen">✕</button>
+    </div>${items ? `<ul class="re-lista">${items}</ul>` : ''}`;
+}
+
+$('#resumenExcel').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-re]');
+  if (!b) return;
+  if (b.dataset.re === 'deshacer') accionDeshacer.fn();
+  $('#resumenExcel').innerHTML = '';
+});
+
+/* Arrastrar el Excel a la zona (o tocarla para elegir el archivo) */
+(function () {
+  const zona = $('#zonaExcel');
+  let dentro = 0;
+  const hayArchivo = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  zona.addEventListener('dragenter', (e) => { if (!hayArchivo(e)) return; e.preventDefault(); dentro++; zona.classList.add('arrastrando'); });
+  zona.addEventListener('dragover', (e) => { if (hayArchivo(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  zona.addEventListener('dragleave', () => { if (--dentro <= 0) { dentro = 0; zona.classList.remove('arrastrando'); } });
+  zona.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dentro = 0;
+    zona.classList.remove('arrastrando');
+    const f = e.dataTransfer.files[0];
+    if (!f) return;
+    if (!/\.(xlsx|xls|xlsm)$/i.test(f.name)) { $('#errExcel').textContent = 'Ese archivo no es un Excel (.xlsx, .xls o .xlsm).'; return; }
+    importarExcel(f);
+  });
+  // Tocar la zona (fuera de los botones) abre el selector de archivo
+  zona.addEventListener('click', (e) => { if (!e.target.closest('button, label, input, a, #resumenExcel')) $('#fileExcel').click(); });
+  // Si se suelta un archivo fuera de la zona, que el navegador no lo abra
+  ['dragover', 'drop'].forEach((t) => window.addEventListener(t, (e) => { if (hayArchivo(e) && !zona.contains(e.target)) e.preventDefault(); }));
+})();
 
 $('#fileExcel').addEventListener('change', (e) => {
   const f = e.target.files[0];
@@ -236,7 +289,7 @@ function libroExcel(anio, mes) {
 }
 
 function exportarExcel(mes) {
-  if (typeof XLSX === 'undefined') { toast('No se pudo cargar Excel. Revisa tu conexión a internet.'); return; }
+  if (typeof XLSX === 'undefined') { toast('No se pudo cargar Excel. Revisa tu conexión a internet.', null, 'error'); return; }
   const anio = anioActivo();
   const m = mes == null ? ultimoMesConDato() : mes;
   const nombre = `Informe ${anio}${state.config.empresa ? ' - ' + state.config.empresa : ''}`.replace(/[\\/:*?"<>|]/g, '');
@@ -244,7 +297,7 @@ function exportarExcel(mes) {
     XLSX.writeFile(libroExcel(anio, m), nombre + '.xlsx', { compression: true });
     toast('Excel descargado');
   } catch (e) {
-    toast('No pude crear el Excel.');
+    toast('No pude crear el Excel.', null, 'error');
   }
 }
 

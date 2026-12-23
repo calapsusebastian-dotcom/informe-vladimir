@@ -109,6 +109,7 @@ function aplicarEstado(d) {
   state = { indicadores: copia(d.indicadores), config: Object.assign({}, CONFIG_BASE, d.config || {}), actual: actualId };
   if (!state.indicadores.some((i) => i.id === state.actual)) state.actual = state.indicadores[0].id;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* sin almacenamiento */ }
+  guardar.firma = JSON.stringify([state.indicadores, state.config]); // lo que llegó no cuenta como cambio mío
   if (escribiendo()) nube.refrescar = true; // no se redibuja mientras escribes
   else refrescarVista();
 }
@@ -116,6 +117,7 @@ function aplicarEstado(d) {
 /** Llega una versión de la nube: se combina con lo que aún no he subido */
 function aplicarRemoto(d) {
   if (!valido(d)) return;
+  if (d.actualizado && typeof d.actualizado.toMillis === 'function') marcarActualizado(d.actualizado.toMillis());
   const remoto = limpio(d);
   const local = datosLocales();
   const nuevo = nube.base ? mezclar(nube.base, local, remoto) : remoto;
@@ -218,10 +220,14 @@ function copiaDiaria() {
 
 /* ---------- Conexión ---------- */
 
+/** Quita las tarjetas de carga (las que brillan mientras llega la nube) */
+function terminarCarga() { document.body.classList.remove('cargando'); }
+
 function escucharDatos() {
   nube.primeraCarga = true;
   estadoNube('Conectando…', 'saving');
   nube.unsub = nube.ref.onSnapshot((snap) => {
+    terminarCarga();
     if (!snap.exists) {
       // Primera vez: se suben los datos que tiene la página (tus 9 secciones)
       if (nube.primeraCarga) { nube.primeraCarga = false; nube.activa = true; subir(); }
@@ -240,6 +246,7 @@ function escucharDatos() {
     }
     if (escribiendo()) nube.pendiente = d; else aplicarRemoto(d);
   }, (e) => {
+    terminarCarga();
     nube.activa = false;
     estadoNube(e.code === 'permission-denied'
       ? 'Sin permiso: revisa las reglas de Firestore y que el acceso anónimo esté activo'
@@ -261,6 +268,8 @@ function iniciarNube() {
   $('#hintGuardado').textContent = 'Los cambios se guardan solos en la nube.';
   $('#hintRespaldo').textContent = 'Los datos se guardan en la nube y además hay copias automáticas. Igual puedes descargar un respaldo propio.';
   estadoNube('Conectando…', 'saving');
+  // Primera vez en este navegador: en vez de mostrar datos de ejemplo, se espera a la nube (máximo 8 s)
+  if (!habiaDatos) { document.body.classList.add('cargando'); setTimeout(terminarCarga, 8000); }
 
   let escuchando = false;
   const empezar = () => { if (!escuchando) { escuchando = true; escucharDatos(); } };

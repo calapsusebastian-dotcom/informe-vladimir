@@ -128,6 +128,54 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => mostrar(b.dataset.view)));
 document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => mostrar(b.dataset.goto)));
+/* Botones que se dibujan después (pantallas vacías) */
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir]'); if (b) mostrar(b.dataset.ir); });
+
+/* "Actualizado hace 5 minutos" se mantiene al día */
+setInterval(pintarActualizado, 30000);
+
+/* =========================================================
+   DESLIZAR DE LADO (celular)
+   En Secciones pasa a la sección siguiente o anterior; en Por mes, al mes.
+   No se activa sobre gráficos, tablas o tiras que ya se deslizan solas.
+   ========================================================= */
+(function () {
+  let x0 = null, y0 = 0, t0 = 0;
+  const NO = '.table-wrap, #barras, #acum, .chips, .mes-pills, input, textarea, select, .tip';
+  const m = document.querySelector('main');
+  m.addEventListener('touchstart', (e) => {
+    const v = document.body.dataset.vista;
+    if ((v !== 'seccion' && v !== 'porMes') || e.touches.length !== 1 || e.target.closest(NO)) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+  }, { passive: true });
+  m.addEventListener('touchend', (e) => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - t0 > 700) return;
+    pasar(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  /** Pasa a la sección (o mes) siguiente (+1) o anterior (-1) */
+  window.pasar = function (dir) {
+    const v = document.body.dataset.vista;
+    let nombre;
+    if (v === 'seccion') {
+      const lista = delAnio();
+      const k = lista.findIndex((i) => i.id === state.actual);
+      const sig = lista[(k + dir + lista.length) % lista.length];
+      state.actual = sig.id; guardar(); renderSeccion(); nombre = sig.nombre;
+    } else if (v === 'porMes') {
+      mesSel = (mesSel + dir + 12) % 12; renderMes(); nombre = MESES[mesSel];
+    } else return;
+    const vista = document.getElementById(v);
+    vista.classList.remove('desde-der', 'desde-izq');
+    void vista.offsetWidth; // reinicia la animación
+    vista.classList.add(dir > 0 ? 'desde-der' : 'desde-izq');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast((dir > 0 ? '→ ' : '← ') + nombre, null, 'info');
+  };
+})();
 
 /* =========================================================
    IDENTIDAD: empresa, logo, color y fecha de corte

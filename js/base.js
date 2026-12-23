@@ -38,9 +38,17 @@ function num(v) {
 }
 
 /** Aviso abajo a la derecha. Con `accion` muestra un botón (por ejemplo "Deshacer") y dura más. */
-function toast(msg, accion) {
+const ICONOS_AVISO = {
+  ok: '<path d="M5 12.5 10 17 19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  info: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  error: '<path d="M12 4 2.5 20h19L12 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+};
+
+/** Aviso abajo de la pantalla. tipo: 'ok' (por defecto), 'info' o 'error' */
+function toast(msg, accion, tipo) {
   const t = $('#toast');
-  t.textContent = msg;
+  const k = ICONOS_AVISO[tipo] ? tipo : 'ok';
+  t.innerHTML = `<svg class="toast-ico ${k}" viewBox="0 0 24 24" aria-hidden="true">${ICONOS_AVISO[k]}</svg><span>${esc(msg)}</span>`;
   if (accion) {
     const b = document.createElement('button');
     b.className = 'toast-btn';
@@ -55,15 +63,100 @@ function toast(msg, accion) {
 }
 
 
-/** Confirmación en dos clics (sin ventanas emergentes del navegador) */
-function confirmar(btn, texto, accion) {
-  if (btn.dataset.armado) {
-    clearTimeout(btn._t); delete btn.dataset.armado;
-    btn.textContent = btn.dataset.orig; accion(); return;
+/**
+ * Ventana de confirmación propia (en vez de la del navegador).
+ * op: { titulo, texto, ok (texto del botón), peligro (botón rojo) }
+ */
+function confirmar(btn, op, accion) {
+  if (typeof op === 'string') op = { titulo: op };
+  let caja = document.getElementById('dlgConfirmar');
+  if (!caja) {
+    caja = document.createElement('div');
+    caja.id = 'dlgConfirmar';
+    caja.className = 'dlg-fondo';
+    caja.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgTit" aria-describedby="dlgTxt">
+      <div class="dlg-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS_AVISO.error}</svg></div>
+      <h3 id="dlgTit"></h3><p id="dlgTxt"></p>
+      <div class="dlg-btns"><button class="btn" data-r="no">Cancelar</button><button class="btn primary" data-r="si"></button></div></div>`;
+    document.body.appendChild(caja);
   }
-  btn.dataset.orig = btn.textContent; btn.dataset.armado = '1';
-  btn.textContent = texto;
-  btn._t = setTimeout(() => { delete btn.dataset.armado; btn.textContent = btn.dataset.orig; }, 4000);
+  caja.querySelector('#dlgTit').textContent = op.titulo || '¿Seguro?';
+  caja.querySelector('#dlgTxt').textContent = op.texto || '';
+  const si = caja.querySelector('[data-r="si"]');
+  si.textContent = op.ok || 'Sí, continuar';
+  si.classList.toggle('peligro', !!op.peligro);
+  caja.classList.toggle('peligro', !!op.peligro);
+  const cerrar = (ok) => {
+    caja.classList.remove('show');
+    document.removeEventListener('keydown', tecla);
+    caja.onclick = null;
+    if (btn && btn.focus) btn.focus();
+    if (ok) accion();
+  };
+  const tecla = (e) => { if (e.key === 'Escape') cerrar(false); };
+  caja.onclick = (e) => {
+    const b = e.target.closest('[data-r]');
+    if (b) cerrar(b.dataset.r === 'si');
+    else if (e.target === caja) cerrar(false);
+  };
+  document.addEventListener('keydown', tecla);
+  caja.classList.add('show');
+  si.focus();
+}
+
+/* ---------- Números que cuentan desde 0 al aparecer ---------- */
+const sinMovimiento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Anima el primer número del texto de cada elemento (respeta signo, decimales y lo que va después) */
+function contar(...els) {
+  els.flat().forEach((el) => {
+    if (!el || typeof requestAnimationFrame !== 'function' || sinMovimiento()) return;
+    const nodo = [...(el.childNodes || [])].find((n) => n.nodeType === 3 && /\d/.test(n.textContent));
+    if (!nodo) return;
+    const m = nodo.textContent.match(/^(\s*)([+-]?)([\d.]+(?:,(\d+))?)(.*)$/s);
+    if (!m) return;
+    const fin = Number(m[3].replace(/\./g, '').replace(',', '.')) * (m[2] === '-' ? -1 : 1);
+    const dec = m[4] ? m[4].length : 0, mas = m[2] === '+' ? '+' : '';
+    if (!isFinite(fin) || fin === 0) return;
+    const t0 = performance.now(), dur = 900, original = nodo.textContent;
+    cancelAnimationFrame(el._cuenta);
+    clearTimeout(el._fin);
+    const paso = () => {
+      const p = Math.max(0, Math.min(1, (performance.now() - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
+      nodo.textContent = p < 1 ? m[1] + mas + fmt(fin * e, dec) + m[5] : original;
+      if (p < 1) el._cuenta = requestAnimationFrame(paso);
+    };
+    el._cuenta = requestAnimationFrame(paso);
+    // Pase lo que pase con la animación (pestaña en segundo plano, etc.), termina en el valor exacto
+    el._fin = setTimeout(() => { cancelAnimationFrame(el._cuenta); nodo.textContent = original; }, dur + 150);
+  });
+}
+
+/* ---------- Cuándo cambiaron los datos por última vez ---------- */
+let ultimaAct = 0;
+try { ultimaAct = Number(localStorage.getItem('tablero-ms')) || 0; } catch (e) { /* sin almacenamiento */ }
+
+function marcarActualizado(ms) {
+  if (ms > ultimaAct) {
+    ultimaAct = ms;
+    try { localStorage.setItem('tablero-ms', String(ms)); } catch (e) { /* sin almacenamiento */ }
+  }
+  pintarActualizado();
+}
+
+function haceCuanto(ms) {
+  const s = Math.max(0, (Date.now() - ms) / 1000);
+  if (s < 60) return 'hace un momento';
+  if (s < 3600) { const m = Math.floor(s / 60); return `hace ${m} ${m === 1 ? 'minuto' : 'minutos'}`; }
+  if (s < 86400) { const h = Math.floor(s / 3600); return `hace ${h} ${h === 1 ? 'hora' : 'horas'}`; }
+  const d = Math.floor(s / 86400);
+  if (d < 7) return d === 1 ? 'ayer' : `hace ${d} días`;
+  return 'el ' + new Date(ms).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function pintarActualizado() {
+  const el = $('#heroAct');
+  if (el) el.textContent = ultimaAct ? 'Actualizado ' + haceCuanto(ultimaAct) : '';
 }
 
 function estado(v, ind) {
@@ -137,6 +230,9 @@ function anterior(ind) {
 
 function guardar() {
   enlazarAnios();
+  // Solo cuenta como "actualizado" si cambiaron los datos (no al cambiar de pantalla o de sección)
+  const firma = JSON.stringify([state.indicadores, state.config]);
+  if (firma !== guardar.firma) { guardar.firma = firma; marcarActualizado(Date.now()); }
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* almacenamiento no disponible */ }
   if (typeof window.alGuardar === 'function') window.alGuardar(); // sincronización con la nube (nube.js)
 }
@@ -145,6 +241,10 @@ let state = cargar();
 const CONFIG_BASE = { empresa: '', logo: '', color: '#1f5fbf', corte: '' };
 state.config = Object.assign({}, CONFIG_BASE, state.config || {});
 const actual = () => state.indicadores.find((i) => i.id === state.actual) || state.indicadores[0];
+enlazarAnios(); // así la primera firma ya incluye los enlaces entre años
+guardar.firma = JSON.stringify([state.indicadores, state.config]);
+/** true si este navegador ya tenía datos guardados (si no, se espera a la nube antes de mostrar) */
+const habiaDatos = (() => { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } })();
 
 /* =========================================================
    DESHACER
@@ -176,7 +276,7 @@ function puntoDeshacer(motivo, nube) {
 
 function deshacer() {
   const p = pilaDeshacer.pop();
-  if (!p) { toast('No hay nada para deshacer'); return; }
+  if (!p) { toast('No hay nada para deshacer', null, 'info'); return; }
   guardarPila();
   state = p.datos;
   state.config = Object.assign({}, CONFIG_BASE, state.config || {});

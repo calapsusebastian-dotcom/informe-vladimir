@@ -64,6 +64,7 @@
           <p id="heroKicker" class="hero-kicker"></p>
           <h2 id="heroTitulo" class="hero-titulo">Tablero de cumplimiento</h2>
           <p id="heroSub" class="hero-sub"></p>
+          <p id="heroAct" class="hero-act"></p>
         </div>
         <div id="heroDato" class="hero-dato"></div>
       </div>
@@ -81,11 +82,23 @@
   <main>
     <!-- Encabezado que solo sale al imprimir el informe -->
     <div class="report-head print-only">
-      <span id="repLogo" class="rep-logo"></span>
-      <div>
-        <p id="repEmpresa" class="rep-empresa"></p>
-        <p id="repCorte" class="rep-corte"></p>
+      <div class="rep-top">
+        <span id="repLogo" class="rep-logo"></span>
+        <div>
+          <p id="repEmpresa" class="rep-empresa"></p>
+          <p id="repCorte" class="rep-corte"></p>
+        </div>
       </div>
+      <div class="rep-main">
+        <div><p id="repTitulo" class="rep-titulo"></p><p id="repSub" class="rep-sub"></p></div>
+        <div id="repDato" class="hero-dato rep-dato"></div>
+      </div>
+    </div>
+
+    <!-- Tarjetas de carga: se ven solo mientras llegan los datos de la nube la primera vez -->
+    <div class="esqueleto" aria-hidden="true">
+      <div class="card sk-card"><i class="sk sk-t"></i><i class="sk sk-l"></i><div class="sk-fila"><i class="sk sk-b"></i><i class="sk sk-b"></i><i class="sk sk-b"></i><i class="sk sk-b"></i></div></div>
+      <div class="card sk-card"><i class="sk sk-t"></i><div class="sk-fila"><i class="sk sk-g"></i><i class="sk sk-g"></i><i class="sk sk-g"></i><i class="sk sk-g"></i></div></div>
     </div>
 
     <!-- ============ INICIO: RESUMEN DE TODAS LAS SECCIONES ============ -->
@@ -276,18 +289,20 @@
     <section id="captura" class="view">
 
       <!-- Lo de todos los días: subir el Excel, elegir el indicador y llenar los meses -->
-      <div class="card card-top highlight excel-bar">
+      <div id="zonaExcel" class="card card-top highlight excel-bar" tabindex="-1">
         <div class="excel-ico" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
         <div class="excel-txt">
-          <h2>Cargar desde tu Excel</h2>
+          <h2><span class="txt-pc">Arrastra tu Excel aquí <span class="o-toca">o haz clic para elegirlo</span></span><span class="txt-movil">Sube tu Excel</span></h2>
           <p class="hint">Se leen todas las tablas con los meses (ENE a DIC) y una columna <b>Meta</b>; el real es la columna justo a su izquierda. Las celdas vacías no borran lo que ya hay.</p>
         </div>
         <label class="btn primary file-btn">Subir Excel
           <input id="fileExcel" type="file" accept=".xlsx,.xls,.xlsm">
         </label>
         <p id="errExcel" class="error"></p>
+        <div id="resumenExcel" class="resumen-excel" aria-live="polite"></div>
+        <div class="soltar" aria-hidden="true">Suelta el archivo para cargarlo</div>
       </div>
 
       <div class="card">

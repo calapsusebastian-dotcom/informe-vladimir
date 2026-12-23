@@ -45,6 +45,17 @@ El tablero se maneja como una app, con cuatro pantallas (arriba en el computador
 
 El encabezado usa el color de la empresa (se cambia en *Datos → Datos del informe*) y muestra el dato principal de la pantalla. La página abre en la última pantalla que usaste.
 
+## Detalles del diseño
+- **Números que cuentan:** el dato grande del encabezado y los totales suben desde 0 al aparecer (no pasa si el equipo tiene activado "reducir movimiento").
+- **Actualizado hace…:** bajo el título se ve cuándo cambiaron los datos por última vez (con la nube, la hora del último guardado de cualquier persona).
+- **Ranking:** cada sección es una tarjeta con su color de estado, medalla para los 3 primeros y barra de avance (también en el celular).
+- **Subir el Excel:** se puede arrastrar el archivo a la zona de *Datos*. Al terminar sale un resumen con las secciones que cambiaron, cuántos meses y un botón para deshacer.
+- **Pantallas vacías:** si un año, mes o sección no tiene real, se explica qué hacer y hay un botón para seguir.
+- **Primera carga:** en un navegador nuevo, mientras llegan los datos de la nube se ven tarjetas grises que brillan.
+- **Confirmaciones:** eliminar, borrar meses, crear año o restaurar una copia abren una ventana propia con Cancelar y Confirmar (Esc cancela).
+- **Celular:** en *Secciones* y *Por mes* se puede deslizar de lado para pasar a la siguiente sección o al siguiente mes.
+- **PDF:** al imprimir, arriba sale un encabezado con el color de la empresa, el logo y el dato principal.
+
 ## Lectura rápida
 - **Conclusión:** arriba del Resumen, de cada sección y de *Por mes* hay una frase que se escribe sola con los datos (cuántas secciones están en meta, cuánto falta, mejor y peor).
 - **Ficha al pasar o tocar:** en las gráficas, el semáforo y las celdas con detalle, al pasar el mouse (o tocar en el celular) aparece una ficha con meta, real, diferencia y cumplimiento de ese mes.

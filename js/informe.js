@@ -113,9 +113,32 @@ function ponerHero(kicker, titulo, sub, dato) {
   $('#heroKicker').textContent = kicker || '';
   $('#heroTitulo').textContent = titulo || '';
   $('#heroSub').textContent = sub || '';
-  $('#heroDato').innerHTML = dato
+  const html = dato
     ? `<strong class="${dato.c ? 'hd-' + dato.c : ''}">${dato.valor}</strong><span>${esc(dato.etiqueta)}</span>${dato.barra != null ? `<i class="hd-barra"><b style="width:${Math.max(0, Math.min(100, dato.barra * 100)).toFixed(1)}%"></b></i>` : ''}`
     : '';
+  // Solo se anima si cambió (al cambiar de sección o de mes), no en cada redibujo
+  if ($('#heroDato').innerHTML !== html) { $('#heroDato').innerHTML = html; contar($('#heroDato strong')); }
+  // Lo mismo va en el encabezado de color del PDF
+  $('#repTitulo').textContent = titulo || '';
+  $('#repSub').textContent = sub || '';
+  $('#repDato').innerHTML = html;
+  pintarActualizado();
+}
+
+/** Pantalla vacía: dibujo, explicación y un botón para seguir */
+function vacio(titulo, texto, boton, attrs) {
+  return `<div class="est-vacio">
+    <svg class="est-vacio-dibujo" viewBox="0 0 120 90" aria-hidden="true">
+      <rect x="6" y="8" width="108" height="74" rx="14" fill="currentColor" opacity=".08"/>
+      <rect x="22" y="50" width="13" height="18" rx="4" fill="currentColor" opacity=".22"/>
+      <rect x="42" y="36" width="13" height="32" rx="4" fill="currentColor" opacity=".32"/>
+      <rect x="62" y="56" width="13" height="12" rx="4" fill="currentColor" opacity=".18"/>
+      <path d="M22 74h70" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".25"/>
+      <circle cx="91" cy="31" r="12" fill="var(--card)" stroke="currentColor" stroke-width="3.5"/>
+      <path d="m100 40 9 9" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+    </svg>
+    <div><h3>${esc(titulo)}</h3><p>${esc(texto)}</p>${boton ? `<button class="btn primary" ${attrs}>${esc(boton)}</button>` : ''}</div>
+  </div>`;
 }
 
 function renderResumen() {
@@ -152,10 +175,14 @@ function renderResumen() {
   ponerHero(state.config.empresa || 'Resumen', `Resumen ${anios}`,
     `${corte ? 'Acumulado a ' + corte.toLowerCase() + ' · ' : ''}${total} ${plural(total, 'sección', 'secciones')}`,
     { valor: `${n.green}<small>/${total}</small>`, etiqueta: 'en meta', c: n.green ? 'green' : 'red', barra: total ? n.green / total : 0 });
-  $('#resFrase').innerHTML = fraseConclusion(
-    calc.map(({ ind, c }) => ({ nombre: ind.nombre, v: c.total, ind })),
-    corte ? `Acumulado a ${corte.toLowerCase()}` : `Año ${anios}`,
-    ['sección', 'secciones'], ['aún no tiene datos', 'aún no tienen datos']);
+  $('#resFrase').innerHTML = calc.some(({ c }) => c.total != null)
+    ? fraseConclusion(
+      calc.map(({ ind, c }) => ({ nombre: ind.nombre, v: c.total, ind })),
+      corte ? `Acumulado a ${corte.toLowerCase()}` : `Año ${anios}`,
+      ['sección', 'secciones'], ['aún no tiene datos', 'aún no tienen datos'])
+    : vacio(`${anios} todavía no tiene datos de real`,
+      'Sube tu Excel o escribe el real de cada mes en Datos, y aquí verás cómo va cada sección.',
+      'Ir a Datos', 'data-ir="captura"');
 }
 
 /* ---------- Conclusión en una frase ---------- */
@@ -216,10 +243,11 @@ function ultimoConReal(ind) {
 
 /** Llena las tarjetas de "en meta / en riesgo / bajo / sin datos" y la barra de distribución */
 function pintarConteo(prefijo, n) {
-  $(`#${prefijo}EnMeta`).textContent = n.green;
-  $(`#${prefijo}Riesgo`).textContent = n.amber;
-  $(`#${prefijo}Bajo`).textContent = n.red;
-  $(`#${prefijo}Sin`).textContent = n.gray;
+  const ids = ['EnMeta', 'Riesgo', 'Bajo', 'Sin'].map((k) => $(`#${prefijo}${k}`));
+  const nuevos = [n.green, n.amber, n.red, n.gray].map(String);
+  const cambio = ids.some((el, k) => el.textContent !== nuevos[k]);
+  ids.forEach((el, k) => { el.textContent = nuevos[k]; });
+  if (cambio) contar(ids);
   $(`#${prefijo}Dist`).innerHTML = distribucion(n);
 }
 
@@ -298,7 +326,13 @@ function renderDetalle() {
   $('#kMeses').textContent = `${c.enMeta} de ${c.conDato}`;
   $('#kAnual').textContent = c.avance != null ? fmt(c.avance * 100, 1) + '%' : '—';
   $('#kMetaAnual').textContent = c.metaAnual ? 'Meta del año: ' + fmt(c.metaAnual) : '';
-  $('#infFrase').innerHTML = fraseSeccion(ind, c);
+  $('#infFrase').innerHTML = c.total != null ? fraseSeccion(ind, c)
+    : vacio('Esta sección aún no tiene real', `Escribe la meta y el real de "${ind.nombre}" en Datos y aquí verás su avance mes a mes.`,
+      'Ingresar datos de esta sección', 'data-ir="captura"');
+  if (renderDetalle.ultima !== ind.id + '|' + c.tr + '|' + c.tm) {
+    renderDetalle.ultima = ind.id + '|' + c.tr + '|' + c.tm;
+    contar(['#kMeta', '#kReal', '#kDif', '#kAnual', '#kVar'].map((id) => $(id)));
+  }
   const e = c.total != null ? estado(c.total, ind) : null;
   ponerHero(`Sección · ${ind.anio}`, ind.nombre || 'Indicador',
     e ? `${e.t}${ind.unidad ? ' · cifras en ' + ind.unidad : ''}` : 'Todavía sin datos de real',
@@ -346,5 +380,5 @@ marcarModo();
 
 $('#btnImprimir').addEventListener('click', () => {
   try { window.print(); } catch (e) { /* bloqueado */ }
-  toast('Si no se abre la impresión, usa Ctrl + P.');
+  toast('Si no se abre la impresión, usa Ctrl + P.', null, 'info');
 });

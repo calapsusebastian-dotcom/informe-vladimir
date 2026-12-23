@@ -74,6 +74,12 @@ function pasoBonito(x) {
 let modoDatos = 'tabla';
 try { const m = localStorage.getItem('tablero-modo-datos'); if (['tabla', 'barras', 'ninguno'].includes(m)) modoDatos = m; } catch (e) { /* sin almacenamiento */ }
 
+/** Barra con solo las esquinas de arriba redondeadas */
+function barraRedonda(x, y, w, h) {
+  const r = Math.max(0, Math.min(6, w / 2, h));
+  return `M${x.toFixed(1)},${(y + h).toFixed(1)}V${(y + r).toFixed(1)}Q${x.toFixed(1)},${y.toFixed(1)} ${(x + r).toFixed(1)},${y.toFixed(1)}H${(x + w - r).toFixed(1)}Q${(x + w).toFixed(1)},${y.toFixed(1)} ${(x + w).toFixed(1)},${(y + r).toFixed(1)}V${(y + h).toFixed(1)}Z`;
+}
+
 function barras(datos, ind) {
   const tabla = modoDatos === 'tabla', encima = modoDatos === 'barras';
   const W = 960, H = tabla ? 366 : 320, pl = 84, pr = 16, pt = (encima || tabla) ? 34 : 20, pb = tabla ? 86 : 40;
@@ -85,23 +91,25 @@ function barras(datos, ind) {
   const h = (v) => alto * v / tope;
   const cw = (W - pl - pr) / 12, bw = Math.min(cw * 0.34, 28);
 
-  let s = `<svg viewBox="0 0 ${W} ${H}" class="bars" role="img" aria-label="Meta y real por mes">`;
+  // Degradado de cada estado: color pleno arriba y un poco más suave abajo
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="bars" role="img" aria-label="Meta y real por mes"><defs>${['green', 'amber', 'red'].map((c) =>
+    `<linearGradient id="gb-${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COL[c]}"/><stop offset="1" stop-color="${COL[c]}" stop-opacity=".62"/></linearGradient>`).join('')}</defs>`;
   for (let t = 0; t <= tope + paso / 1000; t += paso) {
     const y = pt + alto * (1 - t / tope);
-    s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="#eceef2"/>`;
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="#eceef2" ${t > 0 ? 'stroke-dasharray="3 5"' : ''}/>`;
     s += `<text x="${pl - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#6b7280">${fmt(t)}</text>`;
   }
   if (tabla) s += `<rect x="${pl}" y="${H - pb + 44 + 18 - 14}" width="${W - pl - pr}" height="18" rx="4" fill="#f4f5f7"/>`;
   datos.forEach((d, i) => {
     const x0 = pl + cw * i + cw / 2;
     if (d.m > 0) {
-      s += `<rect x="${x0 - bw - 2}" y="${H - pb - h(d.m)}" width="${bw}" height="${h(d.m)}" rx="3" fill="#c9ced6" class="bar" style="animation-delay:${i * 90}ms"><title>${MESES[i]} · Meta ${fmt(d.m)}</title></rect>`;
+      s += `<path d="${barraRedonda(x0 - bw - 2, H - pb - h(d.m), bw, h(d.m))}" fill="#c9ced6" class="bar" style="animation-delay:${i * 90}ms"><title>${MESES[i]} · Meta ${fmt(d.m)}</title></path>`;
       if (tabla) s += `<text class="dato halo" ${HALO} x="${x0 - bw / 2 - 2}" y="${H - pb - h(d.m) - 6}" text-anchor="middle" font-size="10.5" fill="#8a919c" style="animation-delay:${i * 90 + 900}ms">${corto(d.m)}</text>`;
       if (encima) s += `<text class="dato halo" ${HALO} x="${x0 - 2}" y="${H - pb - h(d.m) - 6}" text-anchor="end" font-size="10.5" fill="#8a919c" style="animation-delay:${i * 90 + 900}ms">${fmt(d.m)}</text>`;
     }
     if (d.ok) {
       const e = estado(d.v, ind);
-      s += `<rect x="${x0 + 2}" y="${H - pb - h(d.r)}" width="${bw}" height="${h(d.r)}" rx="3" fill="${COL[e.c]}" class="bar" style="animation-delay:${i * 90 + 250}ms"><title>${MESES[i]} · Real ${fmt(d.r)} (${fmt(d.v * 100, 1)} %)</title></rect>`;
+      s += `<path d="${barraRedonda(x0 + 2, H - pb - h(d.r), bw, h(d.r))}" fill="url(#gb-${e.c})" class="bar" style="animation-delay:${i * 90 + 250}ms"><title>${MESES[i]} · Real ${fmt(d.r)} (${fmt(d.v * 100, 1)} %)</title></path>`;
       const ty = H - pb - h(d.r);
       if (tabla) s += `<text class="dato halo" ${HALO} x="${x0 + bw / 2 + 2}" y="${ty - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${e.c === 'green' ? '#3b6d11' : e.c === 'amber' ? '#854f0b' : '#a32d2d'}" style="animation-delay:${i * 90 + 1000}ms">${corto(d.r)}</text>`;
       if (encima) s += `<text class="dato halo" ${HALO} x="${x0 + 2}" y="${ty - 17}" text-anchor="start" font-size="11.5" font-weight="700" fill="${e.c === 'green' ? '#3b6d11' : e.c === 'amber' ? '#854f0b' : '#a32d2d'}" style="animation-delay:${i * 90 + 1000}ms">${fmt(d.r)}</text>`;
@@ -193,7 +201,7 @@ function acumulado(datos, ind) {
 
   let s = `<svg viewBox="0 0 ${W} ${H}" class="bars" role="img" aria-label="Acumulado real vs. meta"><defs><linearGradient id="gradAcum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${accent}" stop-opacity="0.38"/><stop offset="1" stop-color="${accent}" stop-opacity="0.03"/></linearGradient></defs>`;
   for (let t = 0; t <= tope + paso / 1000; t += paso) {
-    s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#eceef2"/>`;
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#eceef2" ${t > 0 ? 'stroke-dasharray="3 5"' : ''}/>`;
     s += `<text x="${pl - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="12" fill="#6b7280">${fmt(t)}</text>`;
   }
   ABR.forEach((m, i) => { s += `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#6b7280">${m}</text>`; });
@@ -209,10 +217,10 @@ function acumulado(datos, ind) {
   if (ultimo >= 0) {
     const ptsR = serie.slice(0, ultimo + 1).map((x, i) => X(i) + ',' + Y(x.r));
     s += `<polygon points="${X(0)},${Y(0)} ${ptsR.join(' ')} ${X(ultimo)},${Y(0)}" fill="url(#gradAcum)" class="fade-in" style="animation-delay:900ms"/>`;
-    s += linea(serie.map((x) => x.r), accent, 'stroke-width="3" stroke-linejoin="round"');
+    s += linea(serie.map((x) => x.r), accent, 'stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"');
     // Cada etiqueta va del lado contrario a la línea de la meta (arriba si el real va por encima, abajo si va por debajo)
     serie.slice(0, ultimo + 1).forEach((x, i) => {
-      s += `<circle cx="${X(i)}" cy="${Y(x.r)}" r="4" fill="${accent}" stroke="#fff" stroke-width="1.5" class="fade-in" style="animation-delay:${400 + i * 80}ms"><title>${MESES[i]} · Real acumulado ${fmt(x.r)} · Meta acumulada ${fmt(x.m)}</title></circle>`;
+      s += `<circle cx="${X(i)}" cy="${Y(x.r)}" r="4.5" fill="${accent}" stroke="#fff" stroke-width="2.2" class="fade-in" style="animation-delay:${400 + i * 80}ms"><title>${MESES[i]} · Real acumulado ${fmt(x.r)} · Meta acumulada ${fmt(x.m)}</title></circle>`;
       if (i === ultimo) return;
       let ly = x.r >= x.m ? Y(x.r) - 10 : Y(x.r) + 18;
       if (ly > Y(0) - 4) ly = Y(x.r) - 10; // muy abajo: mejor encima

@@ -1037,3 +1037,218 @@ body.presentar .hero { padding-bottom: 118px; }
   [data-tema="oscuro"] .app-nav { box-shadow: 0 0 0 1px var(--border), 0 14px 34px -10px rgba(0, 0, 0, .7); }
   [data-tema="oscuro"] .app-nav .tab.active { background: color-mix(in srgb, var(--accent) 26%, transparent); color: color-mix(in srgb, var(--accent) 45%, #fff); }
 }
+
+/* =========================================================
+   MEJORAS v5: tarjetas parejas, ranking tipo app, Datos,
+   pantallas vacías, carga, avisos, confirmación y PDF.
+   (Los velocímetros no se tocan.)
+   ========================================================= */
+
+/* ---------- 1. Tarjetas de Inicio y Por mes a la misma altura ---------- */
+.res-card { display: flex; flex-direction: column; }
+.res-card .month-head { align-items: flex-start; }
+.res-card .month-head strong {
+  min-height: 2.6em; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.res-card .res-meta { margin-top: 4px; min-height: 24px; }
+.res-card .month-foot:first-of-type { margin-top: auto; }
+
+/* ---------- Encabezado: "Actualizado hace…" ---------- */
+.hero-act { margin: 10px 0 0; font-size: 12.5px; font-weight: 500; color: rgba(255, 255, 255, .7); display: flex; align-items: center; gap: 6px; }
+.hero-act:empty { display: none; }
+.hero-act::before {
+  content: ''; width: 13px; height: 13px; flex: none; opacity: .85; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---------- 4. Ranking como lista de app ---------- */
+#ranking .rank-row {
+  position: relative; background: var(--surface-2); border-radius: 16px; padding: 14px 16px 14px 18px; margin-bottom: 10px;
+  overflow: hidden;
+}
+#ranking .rank-row::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: #c9ced6; }
+#ranking .rank-row:has(.st.green)::before { background: var(--green); }
+#ranking .rank-row:has(.st.amber)::before { background: var(--amber); }
+#ranking .rank-row:has(.st.red)::before { background: var(--red); }
+#ranking .rank-row:hover { background: var(--card); box-shadow: var(--sombra-hover); }
+.rank-pos { width: 32px; height: 32px; font-size: 14px; }
+.rank-track { height: 14px; border-radius: 999px; background: var(--track); }
+.rank-bar { border-radius: 999px; }
+.rank-track::after { border-radius: 0 999px 999px 0; }
+.rank-val strong { font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
+.rank-name { font-size: 14.5px; }
+
+/* ---------- 5. Datos: zona para arrastrar el Excel ---------- */
+#zonaExcel {
+  position: relative; cursor: pointer;
+  border: 2px dashed color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: color-mix(in srgb, var(--accent) 3%, var(--card));
+  transition: border-color .15s, background .15s, transform .15s;
+}
+#zonaExcel:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+#zonaExcel.arrastrando { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); transform: scale(1.01); }
+#zonaExcel .o-toca { font-weight: 500; color: var(--muted); font-size: 14px; }
+.soltar {
+  display: none; position: absolute; inset: 0; border-radius: inherit; z-index: 2;
+  place-items: center; font-size: 17px; font-weight: 700; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+}
+#zonaExcel.arrastrando .soltar { display: grid; }
+.resumen-excel { flex-basis: 100%; cursor: default; }
+.resumen-excel:empty { display: none; }
+.re-cab { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--green-bg); }
+.re-cab > svg { width: 26px; height: 26px; flex: none; color: var(--green-tx); background: var(--card); border-radius: 50%; padding: 4px; }
+.re-cab > div { flex: 1; min-width: 0; }
+.re-cab strong { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.re-cab span { font-size: 13px; color: var(--green-tx); font-weight: 600; }
+.re-x { width: 30px; height: 30px; font-size: 13px; }
+.re-lista { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.re-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; }
+.re-nom { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.re-nom small { color: var(--muted); font-weight: 500; }
+.re-tag { flex: none; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.re-tag.nuevo { background: var(--green-bg); color: var(--green-tx); }
+
+/* ---------- 6. Datos: tabla de meses con barrita y fila marcada ---------- */
+.cap-barra { position: relative; display: block; height: 6px; margin-top: 6px; max-width: 190px; border-radius: 999px; background: var(--track); }
+.cap-barra b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; animation: grow-x .8s cubic-bezier(.22, .8, .3, 1) both; transform-origin: left; }
+.cap-barra i { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--text); opacity: .55; }
+#tablaMeses tr { transition: background .15s; }
+#tablaMeses tr:focus-within { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+#tablaMeses tr:focus-within td.mes { color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+#tablaMeses td.mes { padding-left: 12px; }
+
+/* ---------- 7. Pantallas vacías ---------- */
+.conclusion:has(.est-vacio) { background: var(--card); border: 2px dashed var(--border); padding: 22px; }
+.est-vacio { display: flex; align-items: center; gap: 22px; }
+.est-vacio-dibujo { width: 130px; flex: none; color: var(--accent); }
+.est-vacio h3 { margin: 0 0 4px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.est-vacio p { margin: 0 0 12px; color: var(--muted); font-size: 14px; max-width: 520px; }
+.est-vacio p:last-child { margin-bottom: 0; }
+
+/* ---------- 10. Carga elegante ---------- */
+.esqueleto { display: none; }
+body.cargando .esqueleto { display: block; }
+body.cargando .view { display: none !important; }
+.sk { display: block; border-radius: 10px; background: linear-gradient(90deg, var(--track) 25%, color-mix(in srgb, var(--track) 40%, var(--card)) 50%, var(--track) 75%); background-size: 200% 100%; animation: brillo 1.3s linear infinite; }
+@keyframes brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.sk-t { width: 200px; height: 20px; margin-bottom: 14px; }
+.sk-l { width: 70%; height: 46px; margin-bottom: 16px; border-radius: 14px; }
+.sk-fila { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.sk-b { height: 74px; border-radius: 16px; }
+.sk-g { height: 240px; border-radius: 18px; }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+
+/* ---------- 11. Avisos con ícono y ventana de confirmación ---------- */
+.toast { display: flex; align-items: center; gap: 10px; }
+.toast-ico { width: 20px; height: 20px; flex: none; border-radius: 50%; padding: 2px; }
+.toast-ico.ok { color: #8fd14f; } .toast-ico.info { color: #8ab8ff; } .toast-ico.error { color: #ff8e8d; }
+.dlg-fondo {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px;
+  background: rgba(10, 16, 28, .45); backdrop-filter: blur(3px);
+  opacity: 0; pointer-events: none; transition: opacity .18s;
+}
+.dlg-fondo.show { opacity: 1; pointer-events: auto; }
+.dlg {
+  width: 100%; max-width: 420px; padding: 24px; border-radius: 24px; text-align: center;
+  background: var(--card); color: var(--text); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .5);
+  transform: translateY(10px) scale(.97); transition: transform .2s cubic-bezier(.22, .8, .3, 1);
+}
+.dlg-fondo.show .dlg { transform: none; }
+.dlg-ico { width: 52px; height: 52px; margin: 0 auto 12px; display: grid; place-items: center; border-radius: 18px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.dlg-fondo.peligro .dlg-ico { color: var(--red-tx); background: var(--red-bg); }
+.dlg-ico svg { width: 26px; height: 26px; }
+.dlg h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.dlg p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+.dlg p:empty { display: none; }
+.dlg-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn.primary.peligro { background: var(--red); border-color: var(--red); box-shadow: 0 10px 20px -10px rgba(226, 75, 74, .8); }
+
+/* ---------- 12. Deslizar de lado: la pantalla entra desde el costado ---------- */
+.view.desde-der { animation: desde-der .32s cubic-bezier(.22, .8, .3, 1) both; }
+.view.desde-izq { animation: desde-izq .32s cubic-bezier(.22, .8, .3, 1) both; }
+@keyframes desde-der { from { opacity: .3; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes desde-izq { from { opacity: .3; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 760px) {
+  /* Ranking: en el celular también se ve la barra, debajo del nombre */
+  #ranking .rank-row { grid-template-columns: 32px 1fr auto; grid-template-areas: "pos nom val" "pos mid mid"; row-gap: 8px; padding: 12px 14px 12px 16px; }
+  #ranking .rank-pos { grid-area: pos; align-self: start; }
+  #ranking .rank-name { grid-area: nom; font-size: 14px; }
+  #ranking .rank-val { grid-area: val; }
+  #ranking .rank-row .rank-mid { display: flex; grid-area: mid; }
+  #ranking .rank-row .rank-track { display: block; height: 10px; }
+  #ranking .rank-nums { font-size: 11.5px; gap: 2px 10px; }
+  .rank-head { display: none; }
+  .rank-val strong { font-size: 18px; }
+
+  .est-vacio { flex-direction: column; text-align: center; gap: 12px; }
+  .est-vacio-dibujo { width: 110px; }
+  .est-vacio p { margin-left: auto; margin-right: auto; }
+  .sk-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-g { height: 180px; }
+  .re-cab { flex-wrap: wrap; }
+  .dlg { padding: 20px; }
+  .cap-barra { max-width: none; }
+  #tablaMeses td.mes { padding-left: 0; box-shadow: none !important; }
+}
+
+/* ---------- 9. PDF: encabezado de color con logo y resumen ---------- */
+@media print {
+  .report-head.print-only {
+    flex-direction: column; align-items: stretch; gap: 14px;
+    padding: 18px 22px; margin: 0 0 18px; border: 0; border-radius: 16px; color: #fff;
+    background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 52%, #0a1430));
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .report-head::after { display: none; }
+  .rep-top { display: flex; align-items: center; gap: 14px; }
+  .rep-top .rep-logo img { max-height: 44px; background: #fff; padding: 4px 8px; border-radius: 10px; }
+  .report-head .rep-empresa { font-size: 15px; color: #fff; }
+  .report-head .rep-corte { color: rgba(255, 255, 255, .8); margin: 0; }
+  .rep-main { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+  .rep-titulo { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+  .rep-sub { margin: 4px 0 0; font-size: 13px; color: rgba(255, 255, 255, .85); }
+  .rep-dato strong { font-size: 40px; }
+  .rep-dato .hd-barra b { animation: none; }
+  .esqueleto, .dlg-fondo { display: none !important; }
+  #ranking .rank-row::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ---------- Modo oscuro ---------- */
+@media screen {
+  [data-tema="oscuro"] #zonaExcel { background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+  [data-tema="oscuro"] .re-cab > svg { background: var(--surface-2); }
+  [data-tema="oscuro"] .cap-barra i { background: var(--text); }
+}
+
+/* El aviso y el encabezado durante la carga */
+.toast { z-index: 50; }
+body.cargando .hero-main { opacity: 0; }
+
+/* ---------- PDF de Por mes: mismo encabezado de color y tabla que cabe en la hoja ---------- */
+@media print {
+  .pm-head {
+    color: #fff; border: 0 !important; border-radius: 16px; padding: 16px 22px !important;
+    background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 52%, #0a1430));
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .pm-head::after { display: none; }
+  .pm-head .rep-logo img { max-height: 44px; background: #fff; padding: 4px 8px; border-radius: 10px; }
+  .pm-head .rep-empresa { color: #fff; font-size: 22px; }
+  .pm-head .pm-titulo { color: #fff; opacity: .92; }
+  .pm-head .rep-corte { color: rgba(255, 255, 255, .8); }
+  #tablaMes { font-size: 10.5px; }
+  #tablaMes td.area { min-width: 0; width: 26%; }
+  #tablaMes .spark { width: 96px; height: auto; }
+  #tablaMes .cum .pill { display: none; }
+  #tablaMes .cum-top strong { white-space: nowrap; }
+  #tablaMes td.num, #tablaMes th.num { padding-right: 8px; }
+  #tablaMes th { font-size: 9.5px; }
+}
+
+/* En pantallas táctiles no se arrastra: el título de la zona cambia */
+.txt-movil { display: none; }
+@media (hover: none) { .txt-pc { display: none; } .txt-movil { display: inline; } }
