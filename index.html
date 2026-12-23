@@ -132,7 +132,12 @@
 
       <div class="card">
         <h2>Respaldo</h2>
-        <p class="hint">Los datos viven solo en este navegador. Copia o descarga un respaldo para pasarlos a otro computador o para no perderlos.</p>
+        <p id="hintRespaldo" class="hint">Los datos viven solo en este navegador. Copia o descarga un respaldo para pasarlos a otro computador o para no perderlos.</p>
+        <div class="row gap" style="margin-bottom:12px">
+          <button id="btnDeshacer" class="btn" disabled>Nada para deshacer</button>
+          <button id="btnVersiones" class="btn">Ver copias guardadas</button>
+        </div>
+        <div id="listaVersiones"></div>
         <div class="row gap">
           <button id="btnCopiar" class="btn">Copiar respaldo</button>
           <button id="btnExportar" class="btn">Descargar respaldo</button>

@@ -49,5 +49,14 @@ Cada vez que cambies algún archivo, vuelve a correr `firebase deploy`.
 - Sin internet sigue funcionando y sube los cambios al reconectar.
 - Si arriba dice **"Activa el acceso Anónimo…"**, falta el Paso 1. Si dice **"Sin permiso…"**, falta publicar las reglas del Paso 2.
 
+## Protección contra pérdida de datos
+- **Varias personas a la vez:** los cambios se combinan celda por celda. Si tú editas enero y otra persona edita febrero, se guardan los dos. Solo si dos personas cambian *la misma celda* queda la última que se guardó.
+- **Deshacer:** después de subir un Excel, cargar un respaldo, pegar datos, borrar meses, eliminar un indicador o crear un año, aparece un botón **Deshacer**. También está en la tarjeta *Respaldo* (recuerda las últimas 10 acciones en ese navegador).
+- **Copias guardadas en la nube:** se guarda una copia automática una vez al día y otra antes de cada cambio grande. En *Respaldo → Ver copias guardadas* puedes restaurar cualquiera. Las copias no se pueden borrar desde la página.
+- **Excel:** si una celda del Excel está vacía, no borra lo que ya estaba en el tablero.
+- **Años enlazados:** cada indicador queda enlazado con el mismo indicador del año anterior, así que puedes cambiarle el nombre sin perder la comparación.
+
+> Después de actualizar a esta versión hay que volver a publicar las reglas (`firebase deploy` ya las publica). Sin las reglas nuevas, el tablero sigue guardando normal, pero las copias de la nube no funcionan.
+
 ## Costo
 El plan gratuito **Spark** de Firebase alcanza de sobra para este uso.

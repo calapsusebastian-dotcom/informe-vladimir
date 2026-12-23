@@ -1,6 +1,7 @@
 /* =========================================================
    Tablero de cumplimiento – meta vs. real por mes
-   Los datos se guardan en el navegador (localStorage).
+   Los datos se guardan en el navegador (localStorage) y, si
+   Firebase está configurado, en la nube (ver nube.js).
    ========================================================= */
 
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -22,12 +23,21 @@ function num(v) {
   return parseFloat(s);
 }
 
-function toast(msg) {
+/** Aviso abajo a la derecha. Con `accion` muestra un botón (por ejemplo "Deshacer") y dura más. */
+function toast(msg, accion) {
   const t = $('#toast');
   t.textContent = msg;
+  if (accion) {
+    const b = document.createElement('button');
+    b.className = 'toast-btn';
+    b.textContent = accion.texto;
+    b.addEventListener('click', () => { t.classList.remove('show'); accion.fn(); });
+    t.appendChild(b);
+  }
+  t.classList.toggle('con-accion', !!accion);
   t.classList.add('show');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  toast._t = setTimeout(() => t.classList.remove('show'), accion ? 9000 : 2200);
 }
 
 
@@ -85,7 +95,34 @@ function cargar() {
   return { indicadores: [e], actual: e.id };
 }
 
+/**
+ * Une cada indicador con el mismo indicador de otros años mediante `grupo`,
+ * así la comparación con el año anterior no se pierde si le cambias el nombre.
+ * Es determinista: dos navegadores llegan al mismo resultado.
+ */
+function enlazarAnios() {
+  let cambio = false;
+  state.indicadores.forEach((i) => {
+    if (i.grupo) return;
+    const mismos = state.indicadores.filter((x) => x.nombre === i.nombre);
+    const conGrupo = mismos.find((x) => x.grupo);
+    i.grupo = conGrupo ? conGrupo.grupo
+      : mismos.slice().sort((a, b) => Number(a.anio) - Number(b.anio) || (a.id < b.id ? -1 : 1))[0].id;
+    cambio = true;
+  });
+  return cambio;
+}
+
+/** El mismo indicador en el año anterior: primero por grupo y, si no hay, por nombre */
+function anterior(ind) {
+  const a = Number(ind.anio) - 1;
+  const g = ind.grupo || ind.id;
+  return state.indicadores.find((p) => Number(p.anio) === a && (p.grupo || p.id) === g)
+      || state.indicadores.find((p) => Number(p.anio) === a && p.nombre === ind.nombre);
+}
+
 function guardar() {
+  enlazarAnios();
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* almacenamiento no disponible */ }
   if (typeof window.alGuardar === 'function') window.alGuardar(); // sincronización con la nube (nube.js)
 }
@@ -94,6 +131,65 @@ let state = cargar();
 const CONFIG_BASE = { empresa: '', logo: '', color: '#1f5fbf', corte: '' };
 state.config = Object.assign({}, CONFIG_BASE, state.config || {});
 const actual = () => state.indicadores.find((i) => i.id === state.actual) || state.indicadores[0];
+
+/* =========================================================
+   DESHACER
+   Antes de cada cambio grande se guarda una foto del tablero
+   (las últimas 10, en este navegador). Si hay nube, además se
+   guarda una copia en el historial compartido.
+   ========================================================= */
+const KEY_DESHACER = 'tablero-deshacer';
+let pilaDeshacer = [];
+try { const p = JSON.parse(localStorage.getItem(KEY_DESHACER)); if (Array.isArray(p)) pilaDeshacer = p.filter((x) => x && valido(x.datos)); } catch (e) { /* vacía */ }
+
+function guardarPila() {
+  // Si no cabe en el almacenamiento, se van quitando las más viejas
+  while (pilaDeshacer.length) {
+    try { localStorage.setItem(KEY_DESHACER, JSON.stringify(pilaDeshacer)); return; }
+    catch (e) { pilaDeshacer.shift(); }
+  }
+  try { localStorage.removeItem(KEY_DESHACER); } catch (e) { /* sin almacenamiento */ }
+}
+
+/** Toma la foto antes de un cambio grande. `nube` = true también guarda copia en el historial compartido */
+function puntoDeshacer(motivo, nube) {
+  pilaDeshacer.push({ motivo, ms: Date.now(), datos: JSON.parse(JSON.stringify({ indicadores: state.indicadores, config: state.config, actual: state.actual })) });
+  if (pilaDeshacer.length > 10) pilaDeshacer.shift();
+  guardarPila();
+  if (nube && typeof window.guardarVersion === 'function') window.guardarVersion('Antes de: ' + motivo);
+  renderDeshacer();
+}
+
+function deshacer() {
+  const p = pilaDeshacer.pop();
+  if (!p) { toast('No hay nada para deshacer'); return; }
+  guardarPila();
+  state = p.datos;
+  state.config = Object.assign({}, CONFIG_BASE, state.config || {});
+  if (!state.indicadores.some((i) => i.id === state.actual)) state.actual = state.indicadores[0].id;
+  guardar();
+  refrescarTodo();
+  toast('Se deshizo: ' + p.motivo);
+}
+
+const accionDeshacer = { texto: 'Deshacer', fn: () => deshacer() };
+
+function renderDeshacer() {
+  const b = $('#btnDeshacer');
+  if (!b) return;
+  const p = pilaDeshacer[pilaDeshacer.length - 1];
+  b.disabled = !p;
+  b.textContent = p ? `Deshacer: ${p.motivo}` : 'Nada para deshacer';
+}
+
+/** Vuelve a dibujar la vista que está abierta */
+function refrescarTodo() {
+  renderConfig();
+  if ($('#informe').classList.contains('active')) renderInforme();
+  else if ($('#porMes').classList.contains('active')) renderMes();
+  else renderCaptura();
+  renderDeshacer();
+}
 
 /* =========================================================
    GRÁFICOS (SVG)
@@ -403,23 +499,26 @@ $('#btnNuevo').addEventListener('click', () => {
 
 $('#btnEliminar').addEventListener('click', (ev) => confirmar(ev.currentTarget, '¿Seguro? Clic otra vez', () => {
   const ind = actual();
+  puntoDeshacer(`eliminar "${ind.nombre} ${ind.anio}"`, true);
   state.indicadores = state.indicadores.filter((i) => i.id !== ind.id);
   if (!state.indicadores.length) state.indicadores.push(nuevoIndicador());
   state.actual = state.indicadores[0].id;
   guardar();
   renderCaptura();
-  toast('Indicador eliminado');
+  toast('Indicador eliminado', accionDeshacer);
 }));
 
 $('#btnNuevoAnio').addEventListener('click', (ev) => {
   const sig = Number(listaAnios().slice(-1)[0]) + 1;
   confirmar(ev.currentTarget, `¿Crear ${sig} con todas las áreas? Clic otra vez`, () => {
     const base = state.indicadores.filter((i) => Number(i.anio) === sig - 1);
+    puntoDeshacer(`crear el año ${sig}`);
     let creados = 0;
     base.forEach((b) => {
-      if (state.indicadores.some((i) => i.nombre === b.nombre && Number(i.anio) === sig)) return;
+      const g = b.grupo || b.id;
+      if (state.indicadores.some((i) => Number(i.anio) === sig && ((i.grupo || i.id) === g || i.nombre === b.nombre))) return;
       const n = nuevoIndicador(b.nombre);
-      Object.assign(n, { anio: sig, unidad: b.unidad, lo: b.lo, hi: b.hi,
+      Object.assign(n, { anio: sig, unidad: b.unidad, lo: b.lo, hi: b.hi, grupo: g,
         meses: b.meses.map((x) => ({ meta: x.meta, real: '', ant: '' })) });
       state.indicadores.push(n);
       if (!creados) state.actual = n.id;
@@ -428,7 +527,9 @@ $('#btnNuevoAnio').addEventListener('click', (ev) => {
     anioSel = String(sig);
     guardar();
     renderCaptura();
-    toast(creados ? `Año ${sig} creado con ${creados} áreas. Las metas se copiaron; ajústalas y llena el real.` : `El año ${sig} ya existe.`);
+    if (!creados) { pilaDeshacer.pop(); guardarPila(); renderDeshacer(); }
+    toast(creados ? `Año ${sig} creado con ${creados} áreas. Las metas se copiaron; ajústalas y llena el real.` : `El año ${sig} ya existe.`,
+      creados ? accionDeshacer : null);
   });
 });
 
@@ -439,6 +540,7 @@ $('#btnAplicar').addEventListener('click', () => {
   if (!filas.length) { err.textContent = 'Pega primero las filas de tu Excel.'; return; }
 
   const ind = actual();
+  puntoDeshacer(`pegar datos en "${ind.nombre}"`);
   let siguiente = 0, aplicadas = 0;
   filas.forEach((fila) => {
     const celdas = fila.split(/\t|;/).map((c) => c.trim());
@@ -457,20 +559,21 @@ $('#btnAplicar').addEventListener('click', () => {
     aplicadas++;
   });
 
-  if (!aplicadas) { err.textContent = 'No encontré números. Revisa que haya columnas de meta y real.'; return; }
+  if (!aplicadas) { pilaDeshacer.pop(); guardarPila(); renderDeshacer(); err.textContent = 'No encontré números. Revisa que haya columnas de meta y real.'; return; }
   err.textContent = '';
   $('#pegar').value = '';
   guardar();
   renderCaptura();
-  toast(`Listo: ${aplicadas} ${aplicadas === 1 ? 'mes cargado' : 'meses cargados'}`);
+  toast(`Listo: ${aplicadas} ${aplicadas === 1 ? 'mes cargado' : 'meses cargados'}`, accionDeshacer);
 });
 $('#pegar').addEventListener('input', () => { $('#errPegar').textContent = ''; });
 
 $('#btnLimpiar').addEventListener('click', (ev) => confirmar(ev.currentTarget, '¿Borrar los 12 meses? Clic otra vez', () => {
+  puntoDeshacer(`borrar los meses de "${actual().nombre}"`, true);
   actual().meses = Array.from({ length: 12 }, () => ({ meta: '', real: '', ant: '' }));
   guardar();
   renderCaptura();
-  toast('Meses borrados');
+  toast('Meses borrados', accionDeshacer);
 }));
 
 /* Respaldo */
@@ -500,13 +603,14 @@ function cargarRespaldo(texto) {
     const s = JSON.parse(texto);
     if (!valido(s)) throw new Error();
     if (!s.indicadores.some((i) => i.id === s.actual)) s.actual = s.indicadores[0].id;
+    puntoDeshacer('cargar un respaldo', true);
     state = s;
     state.config = Object.assign({}, CONFIG_BASE, state.config || {});
     aplicarMarca();
     guardar();
     renderCaptura();
     $('#errImportar').textContent = '';
-    toast('Respaldo cargado');
+    toast('Respaldo cargado', accionDeshacer);
     return true;
   } catch {
     $('#errImportar').textContent = 'Eso no es un respaldo válido de este tablero.';
@@ -518,6 +622,42 @@ $('#btnCargarTexto').addEventListener('click', () => {
   const t = $('#txtRespaldo').value.trim();
   if (!t) { $('#errImportar').textContent = 'Pega primero el texto del respaldo.'; return; }
   if (cargarRespaldo(t)) $('#txtRespaldo').value = '';
+});
+
+/* Deshacer y copias guardadas en la nube */
+$('#btnDeshacer').addEventListener('click', () => deshacer());
+
+let versiones = [];
+const fechaHora = (ms) => new Date(ms).toLocaleString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+$('#btnVersiones').addEventListener('click', () => {
+  const caja = $('#listaVersiones');
+  if (typeof window.listarVersiones !== 'function') { caja.innerHTML = '<p class="hint">Las copias guardadas solo existen cuando el tablero está conectado a la nube.</p>'; return; }
+  caja.innerHTML = '<p class="hint">Buscando copias…</p>';
+  window.listarVersiones(15).then((v) => {
+    if (v == null) { caja.innerHTML = '<p class="error">No pude leer las copias. Revisa la conexión y que las reglas de Firestore estén publicadas.</p>'; return; }
+    versiones = v.filter((x) => valido(x));
+    if (!versiones.length) { caja.innerHTML = '<p class="hint">Todavía no hay copias guardadas.</p>'; return; }
+    caja.innerHTML = '<ul class="versiones">' + versiones.map((x, k) => `
+      <li><div><strong>${esc(fechaHora(x.ms))}</strong><small class="muted">${esc(x.motivo)} · ${x.indicadores.length} secciones</small></div>
+      <button class="btn small" data-version="${k}">Restaurar</button></li>`).join('') + '</ul>';
+  });
+});
+
+$('#listaVersiones').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-version]');
+  if (!b) return;
+  const x = versiones[+b.dataset.version];
+  if (!x) return;
+  confirmar(b, '¿Seguro? Clic otra vez', () => {
+    puntoDeshacer(`restaurar la copia del ${fechaHora(x.ms)}`, true);
+    const actualId = state.actual;
+    state = { indicadores: JSON.parse(JSON.stringify(x.indicadores)), config: Object.assign({}, CONFIG_BASE, x.config || {}), actual: actualId };
+    if (!state.indicadores.some((i) => i.id === state.actual)) state.actual = state.indicadores[0].id;
+    guardar();
+    refrescarTodo();
+    toast('Copia restaurada', accionDeshacer);
+  });
 });
 
 $('#fileImportar').addEventListener('change', (e) => {
@@ -618,18 +758,29 @@ function importarExcel(file) {
         err.textContent = 'No encontré tablas con meses (ENE a DIC) y una columna "Meta". Revisa el archivo.';
         return;
       }
+      puntoDeshacer(`subir el Excel "${file.name}"`, true);
       state.indicadores = state.indicadores.filter((i) => !/\(ejemplo\)$/.test(i.nombre));
       let nuevos = 0, actualizados = 0;
+      // Una celda vacía en el Excel no borra lo que ya estaba en el tablero
+      const tomar = (nuevo, viejo) => (nuevo !== '' && nuevo != null ? nuevo : (viejo ?? ''));
       tablas.forEach((t) => {
         const ex = state.indicadores.find((i) => i.nombre === t.nombre && String(i.anio) === String(t.anio));
-        if (ex) { ex.meses = t.meses; ex.unidad = ex.unidad || t.unidad; actualizados++; }
+        if (ex) {
+          ex.meses = ex.meses.map((x, i) => ({
+            meta: tomar(t.meses[i].meta, x.meta),
+            real: tomar(t.meses[i].real, x.real),
+            ant: tomar(t.meses[i].ant, x.ant),
+          }));
+          ex.unidad = ex.unidad || t.unidad;
+          actualizados++;
+        }
         else { const n = nuevoIndicador(t.nombre); Object.assign(n, t); state.indicadores.push(n); nuevos++; }
       });
       if (!state.indicadores.some((i) => i.id === state.actual)) state.actual = state.indicadores[0].id;
       err.textContent = '';
       guardar();
       renderCaptura();
-      toast(`Excel cargado: ${actualizados} actualizados, ${nuevos} nuevos`);
+      toast(`Excel cargado: ${actualizados} actualizados, ${nuevos} nuevos`, accionDeshacer);
     } catch (e) {
       err.textContent = 'No pude leer ese archivo. Asegúrate de que sea un Excel (.xlsx o .xls).';
     }
@@ -676,7 +827,7 @@ $('#selAnio').addEventListener('change', (e) => {
 });
 
 function calcular(ind) {
-  const prev = state.indicadores.find((p) => p.nombre === ind.nombre && Number(p.anio) === Number(ind.anio) - 1);
+  const prev = anterior(ind);
   let tm = 0, tr = 0, enMeta = 0, conDato = 0, metaAnual = 0;
   const datos = ind.meses.map((x, i) => {
     const m = num(x.meta), r = num(x.real);
@@ -790,7 +941,7 @@ function renderMes() {
     let p = null;
     if (mesSel > 0) p = cc.datos[mesSel - 1];
     else {
-      const pi = state.indicadores.find((x) => x.nombre === ind.nombre && Number(x.anio) === Number(ind.anio) - 1);
+      const pi = anterior(ind);
       if (pi) p = calcular(pi).datos[11];
     }
     const e = d.ok ? estado(d.v, ind) : null;
@@ -1087,6 +1238,7 @@ $('#cfgQuitarLogo').addEventListener('click', () => { state.config.logo = ''; gu
 /* Inicio */
 renderConfig();
 renderCaptura();
+renderDeshacer();
 
 
 /* =========================================================
