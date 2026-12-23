@@ -1,0 +1,8 @@
+{
+  "name": "tablero-cumplimiento",
+  "private": true,
+  "description": "Tablero de cumplimiento meta vs. real. Página estática; no necesita instalar nada para funcionar.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  }
+}

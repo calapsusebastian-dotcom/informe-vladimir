@@ -11,12 +11,29 @@ Por dentro entra sola como **usuario anónimo**, para que la base de datos no qu
 |---|---|
 | `index.html` | La página |
 | `styles.css` | El diseño |
-| `app.js` | La lógica del tablero |
 | `datos.js` | Los datos iniciales (tu Excel) |
-| `nube.js` | Guardado en Firebase |
 | `firebase-config.js` | Datos de tu proyecto (ya está lleno con **datos-vladimir**) |
+| `js/base.js` | Utilidades, lectura de números, guardado y deshacer |
+| `js/graficos.js` | Los gráficos (velocímetros, barras, acumulado) |
+| `js/captura.js` | Sección *Ingresar datos* y respaldos |
+| `js/excel.js` | Importar y exportar Excel |
+| `js/informe.js` | Sección *Ver informe* |
+| `js/por-mes.js` | Sección *Por mes* |
+| `js/inicio.js` | Navegación, logo y colores; arranca la página |
+| `js/nube.js` | Guardado en Firebase |
+| `tests/` | Pruebas automáticas (no se publican) |
 | `firestore.rules` | Reglas de seguridad de la base de datos |
 | `firebase.json` | Configuración para publicar en Firebase Hosting |
+
+Los archivos de `js/` se cargan en el orden de `index.html`; ese orden importa.
+
+## Pruebas
+Con Node.js instalado, en esta carpeta: `npm test`. No hay que instalar nada más.
+Revisan la lectura de números (`1.500`, `1,5`, `-1.234,5`…), la lectura del Excel y la combinación de cambios entre varias personas.
+
+## Exportar a Excel
+En *Ver informe* y en *Por mes* está el botón **Exportar Excel**. Descarga un archivo con 4 hojas del año que estás viendo:
+*Resumen*, *el mes elegido*, *Semáforo* y *Mes a mes* (una fila por sección y mes, con filtros, lista para tablas dinámicas).
 
 ## Paso 1. Activar el acceso anónimo
 1. https://console.firebase.google.com → proyecto **datos-vladimir**.

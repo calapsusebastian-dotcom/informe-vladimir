@@ -170,8 +170,13 @@
 
       <div id="vistaResumen">
         <div class="card">
-          <h2 class="report-title">Resumen general</h2>
-          <p id="resSub" class="muted"></p>
+          <div class="row between">
+            <div>
+              <h2 class="report-title">Resumen general</h2>
+              <p id="resSub" class="muted"></p>
+            </div>
+            <button class="btn no-print" data-excel="anio">Exportar Excel</button>
+          </div>
           <div class="kpis kpis-3" style="margin-top:14px">
             <div class="kpi"><span>Secciones en meta</span><strong id="rEnMeta" class="txt-green">0</strong></div>
             <div class="kpi"><span>Secciones en riesgo</span><strong id="rRiesgo" class="txt-amber">0</strong></div>
@@ -215,7 +220,10 @@
             <h2 id="infTitulo" class="report-title"></h2>
             <p id="infSub" class="muted"></p>
           </div>
-          <button id="btnImprimir" class="btn no-print">Imprimir / PDF</button>
+          <div class="row gap no-print">
+            <button class="btn" data-excel="anio">Exportar Excel</button>
+            <button id="btnImprimir" class="btn">Imprimir / PDF</button>
+          </div>
         </div>
 
         <div class="resumen">
@@ -302,6 +310,7 @@
               <label style="margin:0">Mes
                 <select id="selMes" aria-label="Mes"></select>
               </label>
+              <button class="btn" data-excel="mes">Exportar Excel</button>
               <button id="btnPdfMes" class="btn primary">Exportar PDF</button>
             </div>
           </div>
@@ -334,7 +343,14 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script src="datos.js"></script>
-  <script src="app.js"></script>
-  <script src="nube.js"></script>
+  <!-- El orden importa: base primero, inicio al final -->
+  <script src="js/base.js"></script>
+  <script src="js/graficos.js"></script>
+  <script src="js/captura.js"></script>
+  <script src="js/excel.js"></script>
+  <script src="js/informe.js"></script>
+  <script src="js/por-mes.js"></script>
+  <script src="js/inicio.js"></script>
+  <script src="js/nube.js"></script>
 </body>
 </html>

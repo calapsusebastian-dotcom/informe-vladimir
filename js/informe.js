@@ -1,0 +1,259 @@
+/* =========================================================
+   Sección 2: Informe (resumen, ranking, semáforo y detalle)
+   ========================================================= */
+
+let vistaInforme = 'resumen';
+
+/* ---------- Año seleccionado (informe y Por mes) ---------- */
+let anioSel = null;
+const listaAnios = () => [...new Set(state.indicadores.map((i) => String(i.anio)))].sort();
+function anioActivo() {
+  const a = listaAnios();
+  if (!a.includes(String(anioSel))) anioSel = a[a.length - 1];
+  return anioSel;
+}
+const delAnio = () => state.indicadores.filter((i) => String(i.anio) === String(anioActivo()));
+
+function renderAnioSelect() {
+  const s = $('#selAnio');
+  s.innerHTML = listaAnios().map((a) => `<option value="${a}">${a}</option>`).join('');
+  s.value = anioActivo();
+  const lista = delAnio();
+  if (!lista.some((i) => i.id === state.actual)) state.actual = lista[0].id;
+}
+
+$('#selAnio').addEventListener('change', (e) => {
+  anioSel = e.target.value;
+  mesSel = null;
+  const lista = delAnio();
+  if (!lista.some((i) => i.id === state.actual)) state.actual = lista[0].id;
+  if ($('#porMes').classList.contains('active')) renderMes(); else renderInforme();
+});
+
+function calcular(ind) {
+  const prev = anterior(ind);
+  let tm = 0, tr = 0, enMeta = 0, conDato = 0, metaAnual = 0;
+  const datos = ind.meses.map((x, i) => {
+    const m = num(x.meta), r = num(x.real);
+    let a = num(x.ant);
+    if (isNaN(a) && prev) a = num(prev.meses[i].real);
+    if (m > 0) metaAnual += m;
+    const ok = m > 0 && r >= 0;
+    if (ok) {
+      tm += m; tr += r; conDato++;
+      if (r / m >= ind.hi / 100) enMeta++;
+    }
+    return { m, r, a, ok, v: ok ? r / m : null };
+  });
+  return { datos, tm, tr, enMeta, conDato, metaAnual,
+           total: tm > 0 ? tr / tm : null,
+           avance: metaAnual > 0 ? tr / metaAnual : null,
+           vari: variacion(datos) };
+}
+
+function renderChips() {
+  const chips = [`<button class="chip ${vistaInforme === 'resumen' ? 'active' : ''}" data-chip="resumen">Resumen general</button>`]
+    .concat(delAnio().map((i) =>
+      `<button class="chip ${vistaInforme === 'detalle' && i.id === state.actual ? 'active' : ''}" data-chip="${i.id}">${esc(i.nombre)}</button>`));
+  $('#chips').innerHTML = chips.join('');
+}
+
+$('#chips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-chip]');
+  if (!b) return;
+  if (b.dataset.chip === 'resumen') vistaInforme = 'resumen';
+  else { vistaInforme = 'detalle'; state.actual = b.dataset.chip; guardar(); }
+  renderInforme();
+});
+
+function corteAuto() {
+  let ultimo = -1, anio = '';
+  delAnio().forEach((ind) => ind.meses.forEach((x, i) => {
+    if (x.real !== '' && !isNaN(num(x.real)) && num(x.meta) > 0 && i > ultimo) { ultimo = i; anio = ind.anio; }
+  }));
+  return ultimo >= 0 ? `${MESES[ultimo]} ${anio}` : '';
+}
+
+function renderEncabezado() {
+  const cfg = state.config;
+  const corte = cfg.corte || corteAuto();
+  $('#repLogo').innerHTML = cfg.logo ? `<img src="${cfg.logo}" alt="Logo">` : '';
+  $('#repEmpresa').textContent = cfg.empresa || 'Informe de cumplimiento de metas';
+  $('#repCorte').textContent = [cfg.empresa ? 'Informe de cumplimiento de metas' : '', corte ? `Corte: ${corte}` : ''].filter(Boolean).join(' · ');
+}
+
+function renderInforme() {
+  renderAnioSelect();
+  renderEncabezado();
+  renderChips();
+  $('#vistaResumen').style.display = vistaInforme === 'resumen' ? '' : 'none';
+  $('#vistaDetalle').style.display = vistaInforme === 'detalle' ? '' : 'none';
+  if (vistaInforme === 'resumen') renderResumen();
+  else renderDetalle();
+}
+
+function renderResumen() {
+  const anios = anioActivo();
+  $('#resSub').textContent = `Año ${anios} · Cumplimiento acumulado a la fecha de cada sección`;
+  let enMeta = 0, enRiesgo = 0, bajo = 0;
+  const calc = delAnio().map((ind) => ({ ind, c: calcular(ind) }));
+  renderRanking(calc);
+  renderSemaforo(calc);
+  $('#resGrid').innerHTML = calc.map(({ ind, c }) => {
+    const e = c.total != null ? estado(c.total, ind) : null;
+    if (e) { if (e.c === 'green') enMeta++; else if (e.c === 'amber') enRiesgo++; else bajo++; }
+    const pill = e ? `<span class="pill ${e.c}">${e.t}</span>` : '<span class="pill gray">Sin datos</span>';
+    return `
+      <button class="month res-card" data-abrir="${ind.id}">
+        <div class="month-head"><strong>${esc(ind.nombre)}</strong></div>
+        <div class="res-meta">${pill}<span>${ind.unidad ? esc(ind.unidad) : ''}</span></div>
+        ${gauge(c.total, ind)}
+        <div class="month-foot">
+          <span>Real: ${c.conDato ? fmt(c.tr) : '—'}</span>
+          <span>Meta a la fecha: ${c.conDato ? fmt(c.tm) : '—'}</span>
+        </div>
+        <div class="month-foot" style="border-top:0;padding-top:2px">
+          <span>Avance meta anual</span><strong style="color:var(--text)">${c.avance != null ? fmt(c.avance * 100, 1) + '%' : '—'}</strong>
+        </div>
+        <div class="month-foot" style="border-top:0;padding-top:0">
+          <span>vs. ${ind.anio - 1} (mismos meses)</span><strong class="${clsVar(c.vari)}">${fmtVar(c.vari)}</strong>
+        </div>
+      </button>`;
+  }).join('');
+  $('#rEnMeta').textContent = enMeta;
+  $('#rRiesgo').textContent = enRiesgo;
+  $('#rBajo').textContent = bajo;
+}
+
+function renderRanking(calc) {
+  const lista = calc.filter((x) => x.c.total != null).sort((a, b) => b.c.total - a.c.total);
+  const sinDato = calc.filter((x) => x.c.total == null);
+  const escala = Math.max(1, ...lista.map((x) => x.c.total)) * 1.02;
+  const metaPos = (100 / escala).toFixed(2);
+  $('#ranking').innerHTML = lista.map(({ ind, c }, k) => {
+    const e = estado(c.total, ind);
+    return `
+      <button class="rank-row" style="--mp:${metaPos}%" data-abrir="${ind.id}">
+        <span class="rank-pos ${k < 3 ? 'p' + (k + 1) : ''}">${k + 1}</span>
+        <span class="rank-name">${esc(ind.nombre)}</span>
+        <span class="rank-mid">
+          <span class="rank-track">
+            <span class="rank-bar" style="width:${(c.total / escala * 100).toFixed(2)}%;background:${COL[e.c]}"></span>
+            <span class="rank-meta" style="left:${metaPos}%"></span>
+          </span>
+          <span class="rank-nums">
+            <span>Real <b>${fmt(c.tr)}</b></span>
+            <span>Meta <b>${fmt(c.tm)}</b></span>
+            <span class="${c.tr - c.tm >= 0 ? 'txt-green' : 'txt-red'}"><b>${c.tr - c.tm > 0 ? '+' : ''}${fmt(c.tr - c.tm)}</b></span>
+            ${ind.unidad ? `<span class="u">${esc(ind.unidad)}</span>` : ''}
+          </span>
+        </span>
+        <span class="rank-val"><strong>${fmt(c.total * 100, 1)}%</strong><small class="st ${e.c}">${e.t}</small></span>
+        <span class="rank-var">${c.vari == null ? '<span class="muted">—</span>' : `<span class="vchip ${c.vari >= 0 ? 'up' : 'down'}">${c.vari >= 0 ? '▲' : '▼'} ${fmtVar(c.vari)}</span>`}</span>
+      </button>`;
+  }).join('') + sinDato.map(({ ind }) => `
+      <button class="rank-row" data-abrir="${ind.id}">
+        <span class="rank-pos">—</span><span class="rank-name">${esc(ind.nombre)}</span>
+        <span class="rank-track"></span><span class="rank-val muted">Sin datos</span><span class="rank-var"></span>
+      </button>`).join('');
+  const anios = Number(anioActivo()) - 1;
+  $('#rankHead').innerHTML = `<span></span><span>Sección</span>
+    <span class="rank-track rank-axis"><span class="rank-meta-lbl" style="left:${metaPos}%">Meta 100%</span></span>
+    <span class="rank-val">A la fecha</span><span class="rank-var">vs. ${anios}</span>`;
+}
+
+function renderSemaforo(calc) {
+  const head = `<thead><tr><th class="h-name">Sección</th>${ABR.map((m) => `<th>${m}</th>`).join('')}<th class="h-tot">A la fecha</th></tr></thead>`;
+  const body = calc.map(({ ind, c }) => {
+    const celdas = c.datos.map((d, i) => {
+      if (!d.ok) return `<td class="h-cell h-none" title="${MESES[i]}: pendiente">·</td>`;
+      const e = estado(d.v, ind);
+      return `<td class="h-cell h-${e.c}" title="${esc(ind.nombre)} · ${MESES[i]}: real ${fmt(d.r)} de meta ${fmt(d.m)}">${fmt(d.v * 100)}%</td>`;
+    }).join('');
+    const et = c.total != null ? estado(c.total, ind) : null;
+    const tot = et ? `<td class="h-cell h-tot h-${et.c}">${fmt(c.total * 100, 1)}%</td>` : '<td class="h-cell h-tot h-none">—</td>';
+    return `<tr><th class="h-name"><button data-abrir="${ind.id}">${esc(ind.nombre)}</button></th>${celdas}${tot}</tr>`;
+  }).join('');
+  $('#semaforo').innerHTML = head + `<tbody>${body}</tbody>`;
+}
+
+['#ranking', '#semaforo', '#tablaMes', '#gridMes'].forEach((sel) => $(sel).addEventListener('click', (e) => {
+  const b = e.target.closest('[data-abrir]');
+  if (!b) return;
+  state.actual = b.dataset.abrir;
+  vistaInforme = 'detalle';
+  guardar();
+  mostrar('informe');
+}));
+
+
+$('#resGrid').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-abrir]');
+  if (!b) return;
+  state.actual = b.dataset.abrir;
+  vistaInforme = 'detalle';
+  guardar();
+  renderInforme();
+  window.scrollTo(0, 0);
+});
+
+function renderDetalle() {
+  const ind = actual();
+  $('#infTitulo').textContent = ind.nombre || 'Indicador';
+  $('#infSub').textContent = `Año ${ind.anio}${ind.unidad ? ' · Cifras en ' + ind.unidad : ''}`;
+
+  const c = calcular(ind);
+  $('#gaugeTotal').innerHTML = gauge(c.total, ind);
+  $('#kMeta').textContent = c.conDato ? fmt(c.tm) : '—';
+  $('#kReal').textContent = c.conDato ? fmt(c.tr) : '—';
+  const dif = c.tr - c.tm, kd = $('#kDif');
+  kd.textContent = c.conDato ? (dif > 0 ? '+' : '') + fmt(dif) : '—';
+  kd.className = c.conDato ? (dif >= 0 ? 'txt-green' : 'txt-red') : '';
+  $('#kMeses').textContent = `${c.enMeta} de ${c.conDato}`;
+  $('#kAnual').textContent = c.avance != null ? fmt(c.avance * 100, 1) + '%' : '—';
+  $('#kMetaAnual').textContent = c.metaAnual ? 'Meta del año: ' + fmt(c.metaAnual) : '';
+
+  $('#kVar').textContent = fmtVar(c.vari);
+  $('#kVar').className = clsVar(c.vari);
+  $('#kVarLbl').textContent = `vs. ${ind.anio - 1} (mismos meses)`;
+  $('#lgAnt').textContent = `${ind.anio - 1}`;
+  $('#lgAnt2').textContent = `${ind.anio - 1} acumulado`;
+  $('#barras').innerHTML = barras(c.datos, ind);
+  $('#acum').innerHTML = acumulado(c.datos, ind);
+
+  $('#meses').innerHTML = c.datos.map((d, i) => {
+    const e = d.ok ? estado(d.v, ind) : null;
+    const pill = e ? `<span class="pill ${e.c}">${e.t}</span>` : '<span class="pill gray">Pendiente</span>';
+    return `
+      <div class="month">
+        <div class="month-head"><strong>${MESES[i]}</strong>${pill}</div>
+        ${gauge(d.v, ind)}
+        <div class="month-foot">
+          <span>Meta: ${d.m > 0 ? fmt(d.m) : '—'}</span>
+          <span>Real: ${!isNaN(d.r) ? fmt(d.r) : '—'}</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  $('#lg1').textContent = `Bajo la meta: menos de ${fmt(ind.lo)} %`;
+  $('#lg2').textContent = `En riesgo: ${fmt(ind.lo)} a ${fmt(ind.hi)} %`;
+  $('#lg3').textContent = `En meta: ${fmt(ind.hi)} % o más`;
+}
+
+function marcarModo() {
+  document.querySelectorAll('#segDatos button').forEach((b) => b.classList.toggle('active', b.dataset.modo === modoDatos));
+}
+$('#segDatos').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-modo]');
+  if (!b) return;
+  modoDatos = b.dataset.modo;
+  try { localStorage.setItem('tablero-modo-datos', modoDatos); } catch (err) { /* sin almacenamiento */ }
+  marcarModo();
+  $('#barras').innerHTML = barras(calcular(actual()).datos, actual());
+});
+marcarModo();
+
+$('#btnImprimir').addEventListener('click', () => {
+  try { window.print(); } catch (e) { /* bloqueado */ }
+  toast('Si no se abre la impresión, usa Ctrl + P.');
+});
